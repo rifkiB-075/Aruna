@@ -2,11 +2,14 @@ import { z } from "zod";
 import { handleChat } from "@/modules/chat";
 import { getOfficialChannel } from "@/lib/config/channel";
 import { rateLimit } from "@/lib/utils/rate-limit";
+import { getCitizenAccount } from "@/modules/auth/citizen";
+import { createSession, saveMessages } from "@/modules/chat/history";
 
 const bodySchema = z.object({
   question: z.string().trim().min(1).max(1000),
   simpleLanguage: z.boolean().optional().default(false),
   javaneseMode: z.boolean().optional().default(false),
+  session_id: z.string().optional(),
 });
 
 export async function POST(req: Request) {
@@ -19,12 +22,36 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return Response.json({ error: "Pertanyaan tidak valid." }, { status: 400 });
   }
+
   const result = await handleChat(parsed.data.question, parsed.data.simpleLanguage, parsed.data.javaneseMode);
   const channel = getOfficialChannel();
+
+  // Handle session history kalau user logged in
+  const account = await getCitizenAccount();
+  let sessionId = parsed.data.session_id;
+
+  if (account) {
+    try {
+      // Buat session baru kalau belum ada
+      if (!sessionId) {
+        const title = parsed.data.question.slice(0, 50); // Auto-title dari pertanyaan pertama
+        sessionId = await createSession(account.id, title);
+      }
+
+      // Simpan messages ke history
+      const assistantMessage = result.answer ?? "Maaf, pertanyaan di luar cakupan sistem. Silakan hubungi Disdukcapil.";
+      await saveMessages(sessionId, account.id, parsed.data.question, assistantMessage);
+    } catch (err) {
+      // Silent fail - chat tetap jalan walau history gagal
+      console.error('Failed to save chat history:', err);
+    }
+  }
+
   return Response.json({
     status: result.status,
     message: result.answer ?? "",
     channel: channel.text,
     piiWarning: result.piiWarning,
+    session_id: sessionId, // Return session_id untuk frontend
   });
 }

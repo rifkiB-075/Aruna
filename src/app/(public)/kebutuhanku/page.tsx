@@ -2,6 +2,19 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { 
+  CreditCard, 
+  FileText, 
+  AlertTriangle, 
+  Wrench, 
+  Edit3, 
+  CheckCircle, 
+  ArrowLeft,
+  Printer,
+  Info,
+  ArrowRight,
+  ClipboardList
+} from 'lucide-react';
 
 type ServiceType = 'ktp' | null;
 type Scenario = 'baru' | 'hilang' | 'rusak' | 'perubahan' | null;
@@ -86,6 +99,29 @@ const CHECKLISTS: Record<string, Checklist> = {
   },
 };
 
+const scenarioConfig = {
+  baru: {
+    icon: FileText,
+    title: 'Baru (pertama kali)',
+    desc: 'Saya belum punya KTP-el, baru usia 17 tahun atau lebih',
+  },
+  hilang: {
+    icon: AlertTriangle,
+    title: 'Hilang',
+    desc: 'KTP-el saya hilang dan perlu bikin baru',
+  },
+  rusak: {
+    icon: Wrench,
+    title: 'Rusak',
+    desc: 'KTP-el rusak (chip tidak terbaca atau fisik rusak)',
+  },
+  perubahan: {
+    icon: Edit3,
+    title: 'Perubahan Data',
+    desc: 'Pindah alamat, ganti status, atau ubah data lain',
+  },
+};
+
 export default function CekKebutuhanku() {
   const [step, setStep] = useState(1);
   const [service, setService] = useState<ServiceType>(null);
@@ -109,118 +145,193 @@ export default function CekKebutuhanku() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
-      <div>
-        <h1 className="text-h1 font-bold">Cek Kebutuhanku</h1>
-        <p className="mt-2 text-body text-neutral-600">
+    <div className="w-full max-w-5xl mx-auto px-space-md lg:px-space-xl pt-space-lg pb-space-3xl">
+      {/* Hero Header */}
+      <div className="w-full text-center max-w-3xl mx-auto mb-space-xl">
+        <div className="inline-flex items-center gap-space-xs px-space-md py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm mb-space-md shadow-sm">
+          <ClipboardList className="w-[18px] h-[18px]" />
+          <span>Wizard Persiapan Berkas</span>
+        </div>
+        <h1 className="text-display font-bold text-on-surface tracking-tight mb-space-xs">
+          Cek Kebutuhanku
+        </h1>
+        <p className="text-body-md text-neutral-secondary max-w-2xl mx-auto">
           Jawab beberapa pertanyaan untuk mendapat daftar berkas dan langkah yang sesuai situasi Anda.
         </p>
       </div>
 
       {step === 1 && (
-        <section className="space-y-4">
-          <h2 className="text-h2 font-semibold">1. Layanan apa yang ingin Anda urus?</h2>
-          <div className="space-y-3">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-space-md">
+          <div className="lg:col-span-8">
             <button
               onClick={() => selectService('ktp')}
-              className="block w-full rounded-md border border-neutral-300 bg-surface p-4 text-left hover:border-primary-600 hover:bg-primary-50"
+              className="w-full bg-surface rounded-2xl p-space-lg text-left shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all duration-200 group min-h-[200px] flex flex-col justify-between"
             >
-              <p className="font-semibold text-primary-700">KTP Elektronik (KTP-el)</p>
-              <p className="text-body-sm text-neutral-600">Membuat, mengganti, atau memperbarui KTP-el</p>
+              <div>
+                <div className="flex items-center justify-between mb-space-sm">
+                  <div className="w-14 h-14 rounded-xl bg-surface-container-high flex items-center justify-center text-primary">
+                    <CreditCard className="w-8 h-8" />
+                  </div>
+                  <ArrowRight className="w-6 h-6 text-outline group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                </div>
+                <h2 className="text-h2 text-on-surface mb-space-xs group-hover:text-primary transition-colors">
+                  KTP Elektronik (KTP-el)
+                </h2>
+                <p className="text-body-md text-neutral-secondary">
+                  Membuat, mengganti, atau memperbarui KTP-el. Pilih untuk melihat checklist berkas sesuai situasi Anda.
+                </p>
+              </div>
+              <div className="mt-space-md text-primary text-label-sm flex items-center gap-space-xs">
+                <span>Mulai wizard</span>
+                <ArrowRight className="w-4 h-4" />
+              </div>
             </button>
-            <p className="text-body-sm text-neutral-600">
-              Layanan lain (KK, Akta Kelahiran, Pindah, dll.) akan ditambahkan bertahap.
-            </p>
           </div>
-        </section>
+          
+          <div className="lg:col-span-4 bg-surface-container rounded-2xl p-space-lg flex flex-col justify-between shadow-sm">
+            <div>
+              <div className="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-primary mb-space-sm">
+                <Info className="w-6 h-6" />
+              </div>
+              <h3 className="text-h3 text-on-surface mb-space-xs font-semibold">
+                Layanan Lain Segera Hadir
+              </h3>
+              <p className="text-body-md text-neutral-secondary">
+                KK, Akta Kelahiran, Pindah domisili, dan layanan lain akan ditambahkan bertahap.
+              </p>
+            </div>
+          </div>
+        </div>
       )}
 
       {step === 2 && service === 'ktp' && (
-        <section className="space-y-4">
-          <h2 className="text-h2 font-semibold">2. Situasi Anda saat ini?</h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            <button
-              onClick={() => selectScenario('baru')}
-              className="rounded-md border border-neutral-300 bg-surface p-4 text-left hover:border-primary-600 hover:bg-primary-50"
-            >
-              <p className="font-semibold text-primary-700">Baru (pertama kali)</p>
-              <p className="text-body-sm text-neutral-600">Saya belum punya KTP-el, baru usia 17 tahun atau lebih</p>
-            </button>
-            <button
-              onClick={() => selectScenario('hilang')}
-              className="rounded-md border border-neutral-300 bg-surface p-4 text-left hover:border-primary-600 hover:bg-primary-50"
-            >
-              <p className="font-semibold text-primary-700">Hilang</p>
-              <p className="text-body-sm text-neutral-600">KTP-el saya hilang dan perlu bikin baru</p>
-            </button>
-            <button
-              onClick={() => selectScenario('rusak')}
-              className="rounded-md border border-neutral-300 bg-surface p-4 text-left hover:border-primary-600 hover:bg-primary-50"
-            >
-              <p className="font-semibold text-primary-700">Rusak</p>
-              <p className="text-body-sm text-neutral-600">KTP-el rusak (chip tidak terbaca atau fisik rusak)</p>
-            </button>
-            <button
-              onClick={() => selectScenario('perubahan')}
-              className="rounded-md border border-neutral-300 bg-surface p-4 text-left hover:border-primary-600 hover:bg-primary-50"
-            >
-              <p className="font-semibold text-primary-700">Perubahan Data</p>
-              <p className="text-body-sm text-neutral-600">Pindah alamat, ganti status, atau ubah data lain</p>
-            </button>
+        <div className="w-full space-y-space-lg">
+          <div className="bg-surface rounded-2xl p-space-lg shadow-sm">
+            <div className="flex items-center gap-space-sm mb-space-md">
+              <div className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center text-label-md font-bold">
+                2
+              </div>
+              <h2 className="text-h2 font-semibold text-on-surface">Situasi Anda saat ini?</h2>
+            </div>
           </div>
-          <Button variant="secondary" onClick={reset}>
-            ← Kembali
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-space-md">
+            {(Object.entries(scenarioConfig) as [Scenario, typeof scenarioConfig.baru][]).map(([key, config]) => {
+              const Icon = config.icon;
+              return (
+                <button
+                  key={key}
+                  onClick={() => selectScenario(key)}
+                  className="lg:col-span-6 bg-surface rounded-2xl p-space-lg text-left shadow-sm hover:shadow-md hover:bg-surface-container-low transition-all duration-200 group min-h-[160px] flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-space-sm">
+                      <div className="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-primary">
+                        <Icon className="w-6 h-6" />
+                      </div>
+                      <ArrowRight className="w-[22px] h-[22px] text-outline group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                    </div>
+                    <h3 className="text-h3 text-on-surface mb-space-xs group-hover:text-primary transition-colors">
+                      {config.title}
+                    </h3>
+                    <p className="text-body-md text-neutral-secondary">
+                      {config.desc}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <Button 
+            variant="secondary" 
+            onClick={reset}
+            className="min-h-touch inline-flex items-center gap-space-sm"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Kembali
           </Button>
-        </section>
+        </div>
       )}
 
       {step === 3 && result && (
-        <section className="space-y-6">
-          <div className="rounded-md border border-primary-200 bg-primary-50 p-4">
-            <h2 className="text-h2 font-semibold text-primary-900">{result.service}</h2>
-            <p className="text-body text-primary-800">{result.scenario}</p>
+        <div className="w-full space-y-space-lg">
+          <div className="bg-primary-container rounded-2xl shadow-sm border border-primary p-space-lg">
+            <div className="flex items-start gap-space-md">
+              <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center flex-shrink-0">
+                <CreditCard className="w-6 h-6 text-on-primary" />
+              </div>
+              <div>
+                <h2 className="text-h2 font-semibold text-on-surface mb-space-xs">{result.service}</h2>
+                <p className="text-body-md text-on-surface">{result.scenario}</p>
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-4">
-            <h3 className="text-h3 font-semibold">Berkas yang Perlu Dibawa</h3>
-            <ul className="space-y-2">
-              {result.items.map((item, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="text-primary-600">✓</span>
-                  <span className="flex-1 text-body">{item}</span>
-                </li>
-              ))}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-md">
+            <div className="lg:col-span-7 bg-surface rounded-2xl shadow-sm p-space-lg">
+              <h3 className="text-h3 font-semibold text-on-surface mb-space-md">Berkas yang Perlu Dibawa</h3>
+              <ul className="space-y-space-sm">
+                {result.items.map((item, i) => (
+                  <li key={i} className="flex gap-space-sm items-start">
+                    <CheckCircle className="w-5 h-5 text-success-700 flex-shrink-0 mt-0.5" />
+                    <span className="text-body-md text-on-surface">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="lg:col-span-5 bg-surface rounded-2xl shadow-sm p-space-lg">
+              <h3 className="text-h3 font-semibold text-on-surface mb-space-md">Langkah-langkah</h3>
+              <ol className="space-y-space-sm">
+                {result.steps.map((st, i) => (
+                  <li key={i} className="flex gap-space-sm items-start">
+                    <span className="w-6 h-6 rounded-full bg-primary-container text-primary flex items-center justify-center text-label-sm font-bold flex-shrink-0">
+                      {i + 1}
+                    </span>
+                    <span className="text-body-md text-on-surface pt-0.5">{st}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+
+          <div className="bg-surface-container rounded-2xl p-space-lg">
+            <p className="text-h3 font-semibold text-on-surface mb-space-sm">Catatan Penting</p>
+            <ul className="space-y-space-xs text-body-md text-neutral-secondary">
+              <li className="flex gap-space-sm">
+                <span>•</span>
+                <span>Checklist ini alat bantu persiapan, bukan pengganti informasi resmi terbaru.</span>
+              </li>
+              <li className="flex gap-space-sm">
+                <span>•</span>
+                <span>Syarat dapat berubah. Konfirmasi ke Disdukcapil Kota Semarang sebelum datang.</span>
+              </li>
+              <li className="flex gap-space-sm">
+                <span>•</span>
+                <span>Portal ini hanya memberi informasi. Pengurusan dilakukan di kantor Disdukcapil atau kanal resmi.</span>
+              </li>
             </ul>
           </div>
 
-          <div className="space-y-4">
-            <h3 className="text-h3 font-semibold">Langkah-langkah</h3>
-            <ol className="space-y-3">
-              {result.steps.map((st, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="font-semibold text-neutral-700">{i + 1}.</span>
-                  <span className="flex-1 text-body">{st}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          <div className="rounded-md bg-muted p-4 text-body-sm text-muted-foreground">
-            <p className="font-semibold">Catatan Penting:</p>
-            <ul className="mt-2 list-inside list-disc space-y-1">
-              <li>Checklist ini alat bantu persiapan, bukan pengganti informasi resmi terbaru.</li>
-              <li>Syarat dapat berubah. Konfirmasi ke Disdukcapil Kota Semarang sebelum datang.</li>
-              <li>Portal ini hanya memberi informasi. Pengurusan dilakukan di kantor Disdukcapil atau kanal resmi.</li>
-            </ul>
-          </div>
-
-          <div className="flex gap-3">
-            <Button onClick={() => window.print()}>🖨️ Cetak Checklist</Button>
-            <Button variant="secondary" onClick={reset}>
+          <div className="flex flex-wrap gap-space-sm">
+            <Button 
+              onClick={() => window.print()}
+              className="min-h-touch inline-flex items-center gap-space-sm"
+            >
+              <Printer className="w-4 h-4" />
+              Cetak Checklist
+            </Button>
+            <Button 
+              variant="secondary" 
+              onClick={reset}
+              className="min-h-touch inline-flex items-center gap-space-sm"
+            >
+              <ArrowLeft className="w-4 h-4" />
               Cek Kebutuhan Lain
             </Button>
           </div>
-        </section>
+        </div>
       )}
     </div>
   );

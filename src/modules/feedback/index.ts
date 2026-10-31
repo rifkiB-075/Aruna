@@ -36,7 +36,7 @@ export async function reportAnswer(
 
   if (error) {
     console.error("Failed to submit report:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "Gagal mengirim laporan. Silakan coba lagi." };
   }
 
   return { success: true, reportId: data.id };

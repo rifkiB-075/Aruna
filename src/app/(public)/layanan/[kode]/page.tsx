@@ -17,7 +17,9 @@ export default async function LayananPage({ params }: { params: Promise<{ kode: 
   return (
     <div className="space-y-6">
       <h1 className="text-h1 font-bold">{nama}</h1>
-      <ScopeNotice />
+      <ScopeNotice variant="info" title="Catatan">
+        Halaman ini hanya ringkasan. Detail prosedur, syarat, dan biaya mengacu pada peraturan berlaku.
+      </ScopeNotice>
       <p className="text-body-lg">Panduan untuk layanan ini belum tersedia. Silakan hubungi kanal resmi Disdukcapil Kota Semarang.</p>
     </div>
   );

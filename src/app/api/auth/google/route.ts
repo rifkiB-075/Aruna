@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { sanitizeError } from "@/lib/utils/error";
 
 /**
  * POST /api/auth/google
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     return NextResponse.json(
-      { error: error.message },
+      { error: sanitizeError(error) },
       { status: 400 }
     );
   }

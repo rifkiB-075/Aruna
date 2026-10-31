@@ -58,7 +58,7 @@ export function ChatForm() {
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
         />
-        <PiiWarning id="pii-warning" />
+        <PiiWarning />
       </div>
       <div className="flex items-center gap-2">
         <input
