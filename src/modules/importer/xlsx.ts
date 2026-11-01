@@ -32,6 +32,7 @@ interface LayananRow {
 interface SyaratRow {
   ID: number;
   "Layanan ID": string;
+  "Nama Layanan": string;
   "Sub-Kategori Pemohon": string;
   No: string;
   "Jenis Data Dukung": string;
@@ -42,27 +43,25 @@ interface SyaratRow {
 interface CatatanRow {
   ID: number;
   "Layanan ID": string;
-  Catatan: string;
-  "Asal Data": string;
+  "Nama Layanan": string;
+  "Jenis Catatan": string;
+  No: string;
+  "Isi Catatan": string;
+  Keterangan: string;
 }
 
 interface AlurRow {
-  ID: number;
-  "Layanan ID": string;
-  No: number;
-  Deskripsi: string;
-  Moda: string | null;
-  Lokasi: string | null;
-  "Jam Operasional": string | null;
+  "Kode Alur": string;
+  Langkah: number;
+  "Judul Langkah": string;
+  Keterangan: string;
   "Asal Data": string;
 }
 
 interface KanalRow {
-  ID: number;
-  "Layanan ID": string;
+  Kanal: string;
   Jenis: string;
-  Kontak: string;
-  URL: string | null;
+  "Alamat / Nomor": string;
   "Asal Data": string;
 }
 
@@ -107,6 +106,9 @@ export async function importDataLayanan(
       (r) => r["Status Portal"] && r["Status Portal"] !== "Belum tersedia"
     );
 
+    // Collect unique flow_codes for Alur import (deduplicate)
+    const uniqueFlowCodes = [...new Set(availableLayanan.map(r => r["Kode Alur"]).filter(Boolean))];
+
     for (const row of availableLayanan) {
       const { data: existing } = await supabase
         .from("service_types")
@@ -125,8 +127,7 @@ export async function importDataLayanan(
           code: row["Kode Layanan"],
           name: row["Nama Layanan"],
           category: row.Kategori,
-          status: "draft",
-          flow_type: normalizeValue(row["Kode Alur"]),
+          portal_status: "draft",
         })
         .select("id, code")
         .single();
@@ -147,11 +148,11 @@ export async function importDataLayanan(
       for (const syarat of syaratFiltered) {
         const { error: syaratErr } = await supabase.from("service_requirements").insert({
           service_type_id: inserted!.id,
-          sub_kategori: normalizeValue(syarat["Sub-Kategori Pemohon"]),
-          nomor: normalizeValue(syarat.No),
-          jenis_data: normalizeValue(syarat["Jenis Data Dukung"]),
-          keterangan: normalizeValue(syarat["Keterangan / Kondisi"]),
-          origin: syarat["Asal Data"] || "unknown",
+          sub_category: normalizeValue(syarat["Sub-Kategori Pemohon"]) || "default",
+          item_label: normalizeValue(syarat.No),
+          requirement_text: normalizeValue(syarat["Jenis Data Dukung"]) || "",
+          condition_text: normalizeValue(syarat["Keterangan / Kondisi"]),
+          origin: syarat["Asal Data"] === "Dataset" ? "dataset" : "keterangan_petugas",
           verification_status: "draft",
         });
 
@@ -173,8 +174,11 @@ export async function importDataLayanan(
       for (const catatan of catatanFiltered) {
         const { error: catatanErr } = await supabase.from("service_notes").insert({
           service_type_id: inserted!.id,
-          catatan: normalizeValue(catatan.Catatan) || "",
-          origin: catatan["Asal Data"] || "unknown",
+          note_type: normalizeValue(catatan["Jenis Catatan"]) || "general",
+          item_label: normalizeValue(catatan.No),
+          note_text: normalizeValue(catatan["Isi Catatan"]) || "",
+          condition_text: normalizeValue(catatan.Keterangan),
+          origin: catatan.Keterangan === "Dataset" ? "dataset" : "keterangan_petugas",
           verification_status: "draft",
         });
 
@@ -187,52 +191,79 @@ export async function importDataLayanan(
         }
       }
 
-      // 4. Parse Alur
-      const alurRows = XLSX.utils.sheet_to_json<AlurRow>(workbook.Sheets["Alur"]!, {
-        defval: null,
-      });
-      const alurFiltered = alurRows.filter((r) => r["Layanan ID"] === row["Kode Layanan"]);
-
-      for (const alur of alurFiltered) {
-        const { error: alurErr } = await supabase.from("service_flow_steps").insert({
-          service_type_id: inserted!.id,
-          nomor: alur.No,
-          deskripsi: normalizeValue(alur.Deskripsi) || "",
-          moda: normalizeValue(alur.Moda),
-          lokasi: normalizeValue(alur.Lokasi),
-          jam_operasional: normalizeValue(alur["Jam Operasional"]),
-          origin: alur["Asal Data"] || "unknown",
-          verification_status: "draft",
-        });
-
-        if (alurErr) {
-          result.errors.push(`Alur ${row["Kode Layanan"]} ID ${alur.ID}: ${alurErr.message}`);
-        } else {
-          result.imported.flowSteps++;
-        }
-      }
-
-      // 5. Parse Kanal Resmi
+      // 4. Parse Kanal Resmi (per service)
       const kanalRows = XLSX.utils.sheet_to_json<KanalRow>(workbook.Sheets["Kanal_Resmi"]!, {
         defval: null,
       });
-      const kanalFiltered = kanalRows.filter((r) => r["Layanan ID"] === row["Kode Layanan"]);
+      const kanalFiltered = kanalRows.filter((r) => r.Kanal === row["Kode Layanan"]);
 
       for (const kanal of kanalFiltered) {
         const { error: kanalErr } = await supabase.from("official_channels").insert({
-          service_type_id: inserted!.id,
-          jenis: normalizeValue(kanal.Jenis) || "",
-          kontak: normalizeValue(kanal.Kontak) || "",
-          url: normalizeValue(kanal.URL),
-          origin: kanal["Asal Data"] || "unknown",
+          channel_name: row["Kode Layanan"] + " " + normalizeValue(kanal.Jenis),
+          channel_type: normalizeValue(kanal.Jenis)?.toLowerCase() === "web" ? "web" : 
+                       normalizeValue(kanal.Jenis)?.toLowerCase() === "play store" ? "play_store" :
+                       normalizeValue(kanal.Jenis)?.toLowerCase() === "telepon" ? "telepon" :
+                       normalizeValue(kanal.Jenis)?.toLowerCase() === "whatsapp" ? "whatsapp" : "browser",
+          channel_value: normalizeValue(kanal["Alamat / Nomor"]) || "",
+          origin: kanal["Asal Data"] === "Halaman Resmi" || kanal["Asal Data"]?.includes?.("Halaman resmi") ? "halaman_resmi" : "keterangan_petugas",
           verification_status: "draft",
         });
 
         if (kanalErr) {
-          result.errors.push(`Kanal ${row["Kode Layanan"]} ID ${kanal.ID}: ${kanalErr.message}`);
+          result.errors.push(`Kanal ${row["Kode Layanan"]} ${kanal.Jenis}: ${kanalErr.message}`);
         } else {
           result.imported.channels++;
         }
+      }
+    }
+
+    // 5. Parse Alur (per flow_code, not per service - unique constraint on flow_code+step_number)
+    const alurRows = XLSX.utils.sheet_to_json<AlurRow>(workbook.Sheets["Alur"]!, {
+      defval: null,
+    });
+
+    for (const flowCode of uniqueFlowCodes) {
+      const alurFiltered = alurRows.filter((r) => r["Kode Alur"] === flowCode);
+
+      for (const alur of alurFiltered) {
+        const { error: alurErr } = await supabase.from("service_flow_steps").insert({
+          flow_code: flowCode,
+          step_number: alur.Langkah,
+          step_title: normalizeValue(alur["Judul Langkah"]) || "",
+          step_description: normalizeValue(alur.Keterangan) || "",
+          origin: alur["Asal Data"] === "Dataset" ? "dataset" : "keterangan_petugas",
+          verification_status: "draft",
+        });
+
+        if (alurErr) {
+          result.errors.push(`Alur ${flowCode} Langkah ${alur.Langkah}: ${alurErr.message}`);
+        } else {
+          result.imported.flowSteps++;
+        }
+      }
+    }
+
+    // 6. Parse Kanal Resmi (global channels, not per-service)
+    const globalKanalRows = XLSX.utils.sheet_to_json<KanalRow>(workbook.Sheets["Kanal_Resmi"]!, {
+      defval: null,
+    });
+
+    for (const kanal of globalKanalRows) {
+      const { error: kanalErr } = await supabase.from("official_channels").insert({
+        channel_name: normalizeValue(kanal.Kanal) || "",
+        channel_type: normalizeValue(kanal.Jenis)?.toLowerCase() === "web" ? "web" : 
+                     normalizeValue(kanal.Jenis)?.toLowerCase() === "play store" ? "play_store" :
+                     normalizeValue(kanal.Jenis)?.toLowerCase() === "telepon" ? "telepon" :
+                     normalizeValue(kanal.Jenis)?.toLowerCase() === "whatsapp" ? "whatsapp" : "browser",
+        channel_value: normalizeValue(kanal["Alamat / Nomor"]) || "",
+        origin: kanal["Asal Data"] === "Halaman Resmi" || kanal["Asal Data"]?.includes?.("Halaman resmi") ? "halaman_resmi" : "keterangan_petugas",
+        verification_status: "draft",
+      });
+
+      if (kanalErr) {
+        result.errors.push(`Kanal ${kanal.Kanal}: ${kanalErr.message}`);
+      } else {
+        result.imported.channels++;
       }
     }
 
