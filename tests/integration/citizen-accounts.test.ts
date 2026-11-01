@@ -4,7 +4,8 @@ import { createClient } from '@supabase/supabase-js';
 // Test struktur migrasi 0004 (tidak butuh data live)
 describe('Migration 0004 struktur', () => {
   const supabaseUrl = process.env.SUPABASE_URL || 'http://127.0.0.1:54321';
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  // Gunakan ANON_KEY untuk query struktur (read-only, limit 0)
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
   
   const supabase = createClient(supabaseUrl, supabaseKey, {
     auth: { persistSession: false }

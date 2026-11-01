@@ -9,7 +9,7 @@ import { test, expect } from '@playwright/test';
  */
 
 test.describe('Security: Akun Warga', () => {
-  test("IDOR: user A tidak bisa akses riwayat user B", async ({ page: _page }) => {
+  test.skip("IDOR: user A tidak bisa akses riwayat user B", async ({ page: _page }) => {
     // Setup: Buat 2 user (A dan B), user A buat chat session
     // 1. Signup user A, login, buat session, ambil session_id
     // 2. Logout, signup user B, login

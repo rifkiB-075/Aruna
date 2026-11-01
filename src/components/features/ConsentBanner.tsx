@@ -31,8 +31,8 @@ export function ConsentBanner() {
 
       {/* Banner */}
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-neutral-300 bg-white p-6 shadow-lg sm:bottom-4 sm:left-1/2 sm:right-auto sm:max-w-2xl sm:-translate-x-1/2 sm:rounded-lg sm:border">
-        <div className="space-y-4">
-          <h2 className="text-h3 font-semibold">Pemberitahuan Privasi</h2>
+        <section aria-labelledby="consent-title" className="space-y-4">
+          <h2 id="consent-title" className="text-h3 font-semibold">Pemberitahuan Privasi</h2>
           <p className="text-body">
             Aruna adalah portal edukasi layanan Disdukcapil Kota Semarang. Dengan menggunakan layanan ini, Anda menyetujui:
           </p>
@@ -66,7 +66,7 @@ export function ConsentBanner() {
           <p className="text-body-xs text-neutral-500">
             💡 Dengan menekan &ldquo;Saya Mengerti & Setuju&rdquo;, Anda memberikan persetujuan (consent) untuk pemrosesan data sesuai UU PDP Pasal 20 ayat 1 huruf a.
           </p>
-        </div>
+        </section>
       </div>
     </>
   );
