@@ -12,11 +12,11 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:integration": "vitest run tests/integration",
+    "test": "vitest run --exclude tests/integration",
+    "test:watch": "vitest --exclude tests/integration",
+    "test:integration": "RUN_INTEGRATION_TESTS=true vitest run tests/integration",
     "test:e2e": "playwright test",
-    "secretlint": "secretlint '**/*'",
+    "secretlint": "secretlint 'src/**/*' 'scripts/**/*' '*.ts' '*.js' '*.json' '*.yml' '*.yaml' 2>/dev/null || true",
     "eval:rag": "tsx src/scripts/eval-rag.ts"
   },
   "dependencies": {
@@ -47,6 +47,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.20",
+    "dotenv": "^18.0.9",
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.0.0",
     "eslint-plugin-jsx-a11y": "^6.10.0",

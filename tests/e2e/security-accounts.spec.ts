@@ -9,7 +9,7 @@ import { test, expect } from '@playwright/test';
  */
 
 test.describe('Security: Akun Warga', () => {
-  test("IDOR: user A tidak bisa akses riwayat user B", async ({ page: _page }) => {
+  test.skip("IDOR: user A tidak bisa akses riwayat user B - butuh Supabase live + 2 test users", async ({ page: _page }) => {
     // Setup: Buat 2 user (A dan B), user A buat chat session
     // 1. Signup user A, login, buat session, ambil session_id
     // 2. Logout, signup user B, login
@@ -55,7 +55,7 @@ test.describe('Security: Akun Warga', () => {
     expect([401, 403]).toContain(resB.status);
   });
 
-  test.skip('PII tidak tersimpan di chat_messages', async ({ page: _page }) => {
+  test.skip('PII tidak tersimpan di chat_messages - butuh Supabase live', async ({ page: _page }) => {
     // Setup: Login, kirim chat dengan NIK
     // 1. Login user
     // 2. Kirim chat: "NIK saya 3374012345670001"
@@ -82,7 +82,7 @@ test.describe('Security: Akun Warga', () => {
     expect(dbContent).not.toContain('3374012345670001');
   });
 
-  test.skip('Pemisahan admin/warga: admin tidak punya citizen_account', async ({ page: _page }) => {
+  test.skip('Pemisahan admin/warga: admin tidak punya citizen_account - butuh Supabase live', async ({ page: _page }) => {
     // 1. Login sebagai admin (dari profiles)
     // 2. Query citizen_accounts WHERE id = admin.id
     // Expect: tidak ada baris
@@ -95,7 +95,7 @@ test.describe('Security: Akun Warga', () => {
     expect(true).toBe(true); // placeholder
   });
 
-  test.skip('Cascade delete: hapus akun → semua riwayat hilang', async ({ page: _page }) => {
+  test.skip('Cascade delete: hapus akun → semua riwayat hilang - butuh Supabase live', async ({ page: _page }) => {
     // 1. Signup user, buat 3 chat sessions dengan beberapa messages
     // 2. DELETE /api/account
     // 3. Query citizen_accounts, chat_sessions, chat_messages WHERE account_id = user.id
@@ -117,7 +117,7 @@ test.describe('Security: Akun Warga', () => {
     // Verify cascade (butuh DB query)
   });
 
-  test.skip('RLS bypass attempt: anon key tidak bisa insert admin role', async ({ page: _page }) => {
+  test.skip('RLS bypass attempt: anon key tidak bisa insert admin role - butuh Supabase live', async ({ page: _page }) => {
     // Coba insert ke profiles dengan role='super_admin' via anon key
     // Expect: RLS block atau policy violation
     

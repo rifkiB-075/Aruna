@@ -131,6 +131,14 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
 
   return (
     <div className="flex flex-col h-screen">
+      {/* Page Heading - required for accessibility */}
+      <header className="px-space-lg py-space-md border-b border-outline bg-surface">
+        <h1 className="sr-only">Chat Asisten AI Disdukcapil</h1>
+        <h2 className="text-h2 font-bold text-on-surface">Asisten AI Layanan Kependudukan</h2>
+        <p className="text-body-md text-on-surface-variant mt-1">
+          Tanyakan syarat dokumen, alur layanan, atau informasi kependudukan
+        </p>
+      </header>
       {/* Messages Area */}
       <div className="flex-1 overflow-y-auto px-space-lg py-space-lg">
         {loadingHistory ? (

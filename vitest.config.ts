@@ -7,6 +7,8 @@ export default defineConfig(({ mode }) => ({
     include: ['src/**/*.test.ts', 'tests/unit/**/*.test.ts', 'tests/integration/**/*.test.ts'], 
     environment: 'node',
     env: loadEnv(mode, process.cwd(), ''),
+    // Integration tests hanya jalan kalau RUN_INTEGRATION_TESTS=true
+    testTimeout: 10000,
   },
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
 }));

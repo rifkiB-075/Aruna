@@ -6,7 +6,7 @@ import { Megaphone, ExternalLink } from 'lucide-react';
  */
 export function TopScopeNotice() {
   return (
-    <div className="w-full bg-primary-fixed px-space-md py-space-sm shadow-sm flex items-center justify-between">
+    <div role="note" className="w-full bg-primary-fixed px-space-md py-space-sm shadow-sm flex items-center justify-between">
       <div className="max-w-6xl mx-auto w-full flex flex-col md:flex-row items-start md:items-center justify-between gap-space-sm">
         <div className="flex items-center gap-space-sm text-on-primary-fixed-variant">
           <Megaphone className="w-6 h-6 shrink-0" aria-hidden="true" />

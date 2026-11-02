@@ -26,6 +26,12 @@ export function LayoutSwitcher({ children }: { children: React.ReactNode }) {
     // Chat-first layout: sidebar kiri collapsible + full-width content
     return (
       <>
+        <a
+          href="#konten"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:bg-surface focus:p-3 focus:z-50"
+        >
+          Lewati ke konten utama
+        </a>
         <AppSidebar isOpen={sidebarOpen} />
         <button
           onClick={toggleSidebar}

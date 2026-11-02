@@ -59,6 +59,27 @@ export async function requireRole(allowed: AdminRole[]): Promise<AuthUser> {
 }
 
 /**
+ * Require admin role, return 404 for both unauthenticated and non-admin.
+ * Fail-closed: tidak expose informasi apakah route admin exist untuk anon user.
+ * Digunakan di admin layout untuk prevent enumeration.
+ */
+export async function requireAdminOr404(): Promise<AuthUser> {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    // Tidak autentikasi → 404 (fail-closed, non-discoverable)
+    notFound();
+  }
+
+  if (!["admin", "editor", "reviewer", "super_admin"].includes(user.role)) {
+    // Bukan role admin → 404
+    notFound();
+  }
+
+  return user;
+}
+
+/**
  * Check apakah user punya salah satu role.
  */
 export async function hasRole(allowed: AdminRole[]): Promise<boolean> {
