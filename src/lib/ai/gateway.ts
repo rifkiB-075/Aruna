@@ -1,6 +1,8 @@
 import type { EmbeddingProvider, LLMProvider } from "./types";
 import { OpenAILLMAdapter } from "./providers/openai";
 import { OpenAIEmbeddingAdapter } from "./providers/embedding";
+import { GeminiLLMAdapter } from "./providers/gemini";
+import { GeminiEmbeddingAdapter } from "./providers/gemini-embedding";
 import { getServerEnv } from "@/lib/config/env";
 
 /**
@@ -25,6 +27,9 @@ export function getLLM(): LLMProvider {
         const baseURL = provider === "xai" ? "https://api.x.ai/v1" : undefined;
         _llm = new OpenAILLMAdapter(env.AI_API_KEY, env.AI_MODEL, baseURL);
         break;
+      case "gemini":
+        _llm = new GeminiLLMAdapter(env.AI_API_KEY, env.AI_MODEL);
+        break;
       default:
         throw new Error(`Provider LLM tidak didukung: ${provider}`);
     }
@@ -42,6 +47,9 @@ export function getEmbedder(): EmbeddingProvider {
       case "xai":
         const baseURL = provider === "xai" ? "https://api.x.ai/v1" : undefined;
         _embedder = new OpenAIEmbeddingAdapter(env.AI_API_KEY, env.EMBEDDING_MODEL, env.EMBEDDING_DIMENSIONS, baseURL);
+        break;
+      case "gemini":
+        _embedder = new GeminiEmbeddingAdapter(env.AI_API_KEY, env.EMBEDDING_MODEL, env.EMBEDDING_DIMENSIONS);
         break;
       default:
         throw new Error(`Provider embedding tidak didukung: ${provider}`);
