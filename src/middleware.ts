@@ -16,10 +16,8 @@ export function middleware(req: NextRequest) {
     "form-action 'self'",
   ].join("; ");
 
-  const headers = new Headers(req.headers);
-  headers.set("x-nonce", nonce);
-  headers.set("Content-Security-Policy", csp);
-  const res = NextResponse.next({ request: { headers } });
+  const res = NextResponse.next();
+  res.headers.set("x-nonce", nonce);
   res.headers.set("Content-Security-Policy", csp);
   return res;
 }

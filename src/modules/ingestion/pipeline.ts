@@ -42,17 +42,38 @@ export async function ingestDocument(
       throw new Error(validation.error);
     }
 
-    // 2. Buat record source (status draft, not active)
+    // 2. Upload file ke Supabase Storage (bucket privat)
+    const filePath = `uploads/${input.serviceTypeId}/${Date.now()}_${input.file.name}`;
+    const { error: uploadError } = await supabase.storage
+      .from("sources")
+      .upload(filePath, input.file, {
+        cacheControl: "3600",
+        upsert: false,
+      });
+
+    if (uploadError) {
+      throw new Error(`Gagal upload file: ${uploadError.message}`);
+    }
+
+    // 3. Hitung checksum (SHA-256)
+    const buffer = await input.file.arrayBuffer();
+    const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const checksum = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+
+    // 4. Buat record source (status draft, not active)
     const { data: source, error: sourceError } = await supabase
       .from("sources")
       .insert({
         service_type_id: input.serviceTypeId,
         title: input.title,
-        file_path: `uploads/${input.serviceTypeId}/${Date.now()}_${input.file.name}`,
+        file_path: filePath,
+        checksum,
         effective_date: input.effectiveDate,
         document_number: input.documentNumber,
         document_date: input.documentDate,
         status: "draft",
+        processing: "pending",
         uploaded_by: uploadedBy,
       })
       .select("id")
@@ -63,12 +84,19 @@ export async function ingestDocument(
     }
 
     sourceId = source.id;
+
+    // Update status processing
+    await supabase
+      .from("sources")
+      .update({ processing: "processing" })
+      .eq("id", sourceId);
+
     status = "extracting";
 
-    // 3. Ekstraksi teks
+    // 5. Ekstraksi teks
     const extracted = await extractText(input.file);
 
-    // 4. Scan PII (warning, tidak blokir ingestion untuk dokumen admin)
+    // 6. Scan PII (warning, tidak blokir ingestion untuk dokumen admin)
     const piiScan = scanAndRedact(extracted.text);
     if (piiScan.findings.length > 0) {
       console.warn(`PII terdeteksi di source ${sourceId}: ${piiScan.findings.map(f => f.kind).join(", ")}`);
@@ -76,7 +104,7 @@ export async function ingestDocument(
 
     status = "chunking";
 
-    // 5. Chunking
+    // 7. Chunking
     const chunks = chunkText(extracted.text, { chunkSize: 1000, overlap: 200 });
 
     if (chunks.length === 0) {
@@ -85,16 +113,17 @@ export async function ingestDocument(
 
     status = "embedding";
 
-    // 6. Embedding batch
+    // 8. Embedding batch
     const embedder = getEmbedder();
     const texts = chunks.map((c) => c.content);
     const embeddings = await embedder.embed(texts);
 
-    // 7. Simpan chunks ke DB
+    // 9. Simpan chunks ke DB (pgvector via array notation)
     const chunkRecords = chunks.map((chunk, idx) => ({
       source_id: sourceId,
       content: chunk.content,
-      embedding: JSON.stringify(embeddings[idx]), // pgvector expects array, convert via RPC or raw SQL
+      embedding: embeddings[idx], // pgvector accepts array directly via supabase-js
+      embedding_model: embedder.model,
       token_count: chunk.tokenCount,
       section_ref: chunk.sectionRef,
       page_ref: chunk.pageRef,
@@ -106,6 +135,15 @@ export async function ingestDocument(
       throw new Error(`Gagal menyimpan chunks: ${chunkError.message}`);
     }
 
+    // 10. Update status ke ready_for_review
+    await supabase
+      .from("sources")
+      .update({
+        processing: "ready",
+        status: "ready_for_review",
+      })
+      .eq("id", sourceId);
+
     status = "completed";
 
     return {
@@ -116,11 +154,11 @@ export async function ingestDocument(
   } catch (error) {
     status = "failed";
 
-    // Update source status ke failed bila sudah dibuat
+    // Update source processing ke failed bila sudah dibuat
     if (sourceId) {
       await supabase
         .from("sources")
-        .update({ status: "draft" }) // tetap draft, admin bisa retry manual
+        .update({ processing: "failed" })
         .eq("id", sourceId);
     }
 
