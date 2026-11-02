@@ -23,6 +23,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Pertanyaan tidak valid." }, { status: 400 });
   }
 
+  // Gunakan orchestrator yang pakai Supabase untuk retrieval + LLM
   const result = await handleChat(parsed.data.question, parsed.data.simpleLanguage, parsed.data.javaneseMode);
   const channel = getOfficialChannel();
 

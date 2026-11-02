@@ -1,5 +1,7 @@
 import { scanAndRedact } from "@/lib/privacy";
 import type { ChatStatus } from "@/types";
+import { processChat } from "./orchestrator";
+import { createClient } from "@/lib/supabase/server";
 
 export interface ChatResult {
   status: ChatStatus;
@@ -8,14 +10,20 @@ export interface ChatResult {
 }
 
 /**
- * Orkestrasi RAG chatbot (docs/03-ARCHITECTURE.md 6.2). Kerangka: langkah 1 (PII) sudah ada;
- * langkah 2-9 (intent, retrieval, ambang, LLM, validasi, pencatatan) belum diimplementasikan.
- * Selama belum lengkap, selalu FALLBACK; jangan pernah menebak.
+ * Orkestrasi RAG chatbot (docs/03-ARCHITECTURE.md 6.2).
+ * Memanggil processChat yang lengkap dengan retrieval + LLM + validasi.
  */
 export async function handleChat(question: string, _simpleLanguage = false, _javaneseMode = false): Promise<ChatResult> {
   const scan = scanAndRedact(question);
   // Hanya scan.redacted yang boleh diproses lebih lanjut. Isi mentah tidak dicatat.
-  return { status: "fallback", piiWarning: scan.hasPii };
+  if (scan.findings.length > 0) {
+    return { status: "out_of_scope", piiWarning: scan.hasPii };
+  }
+
+  // Delegasi ke orchestrator lengkap
+  const supabase = await createClient();
+  const result = await processChat(supabase, question, _simpleLanguage, _javaneseMode);
+  return { status: result.status, answer: result.answer, piiWarning: result.containsPII };
 }
 
 // Export modul chat baru
