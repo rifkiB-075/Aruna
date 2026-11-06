@@ -41,10 +41,9 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await requireRole(["reviewer"]);
-    const { id } = await params;
-    const supabase = await createClient();
+    await requireRole(["reviewer"]);
 
+    const { id } = await params;
     const body = await req.json();
     const { action, reviewNote } = body;
 
@@ -58,7 +57,7 @@ export async function PATCH(
     let result;
     switch (action) {
       case "approve":
-        result = await approveSource(supabase, id, reviewNote);
+        result = await approveSource(id);
         break;
       case "reject":
         if (!reviewNote) {
@@ -67,33 +66,21 @@ export async function PATCH(
             { status: 400 }
           );
         }
-        result = await rejectSource(supabase, id, reviewNote);
+        result = await rejectSource(id, reviewNote);
         break;
       case "deactivate":
-        result = await deactivateSource(supabase, id);
+        const supabase = await createClient();
+        result = await deactivateSource(supabase, id, "unknown");
         break;
     }
 
     if (!result?.success) {
-      return Response.json({ error: result?.error }, { status: 500 });
-    }
-
-    // Audit log
-    const { error: auditError } = await supabase.from("audit_logs").insert({
-      actor_id: user.id,
-      action: `source_${action}`,
-      object_type: "source",
-      object_id: id,
-      summary: { reviewNote },
-    });
-
-    if (auditError) {
-      console.error("Audit log error:", auditError);
+      return Response.json({ error: result?.error }, { status: 400 });
     }
 
     return Response.json({ success: true });
   } catch (error) {
-    console.error("Update source error:", error);
+    console.error("Patch source error:", error);
     return Response.json({ error: "Internal server error" }, { status: 500 });
   }
 }

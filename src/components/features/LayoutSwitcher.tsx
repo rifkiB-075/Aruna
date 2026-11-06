@@ -80,6 +80,9 @@ export function LayoutSwitcher({ children }: { children: React.ReactNode }) {
               <Link href="/#h-layanan" className="inline-flex min-h-[44px] items-center text-on-surface-variant hover:text-on-surface transition-colors">
                 Layanan
               </Link>
+              <Link href="/admin" className="inline-flex min-h-[44px] items-center text-on-surface-variant hover:text-on-surface transition-colors">
+                Admin
+              </Link>
             </nav>
             <AuthButton />
           </div>
@@ -99,10 +102,6 @@ export function LayoutSwitcher({ children }: { children: React.ReactNode }) {
             <Link href="/privasi" className="text-primary hover:text-primary-hover">
               Kebijakan Privasi
             </Link>
-            <span className="text-on-surface-variant">·</span>
-            <a href="tel:0243515015" className="text-primary hover:text-primary-hover">
-              (024) 3515015
-            </a>
           </div>
         </div>
       </footer>

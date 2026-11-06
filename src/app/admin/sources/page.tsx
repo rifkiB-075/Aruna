@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import {
   Upload,
   FileText,
@@ -65,6 +66,7 @@ export default function SourcesPage() {
   const [sources, setSources] = useState<Source[]>([]);
   const [serviceTypes, setServiceTypes] = useState<ServiceType[]>([]);
   const [loading, setLoading] = useState(true);
+  const [role, setRole] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | string>('all');
   const [serviceTypeFilter, setServiceTypeFilter] = useState<'all' | string>('all');
@@ -207,6 +209,10 @@ export default function SourcesPage() {
               <FileText className="w-5 h-5" aria-hidden />
               Kelola Sumber
             </a>
+            <Link href="/admin/tinjau" className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors">
+              <Clock className="w-5 h-5" aria-hidden />
+              Tinjau Dokumen
+            </Link>
             <a href="/admin/review" className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors">
               <CheckCircle className="w-5 h-5" aria-hidden />
               Tinjau Konten AI
