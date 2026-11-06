@@ -11,8 +11,7 @@ const steps = [
   { id: 2, label: 'Jenis Dokumen', short: 'Dokumen' },
   { id: 3, label: 'Kecamatan', short: 'Kecamatan' },
   { id: 4, label: 'Kelurahan', short: 'Kelurahan' },
-  { id: 5, label: 'Alamat', short: 'Alamat' },
-  { id: 6, label: 'Detail', short: 'Detail' },
+  { id: 5, label: 'Hasil', short: 'Hasil' },
 ];
 
 const serviceOptions = [
@@ -163,7 +162,7 @@ export default function CekKebutuhankuPage() {
   const [documentType, setDocumentType] = useState<string>('');
   const [kecamatan, setKecamatan] = useState<string>('');
   const [kelurahan, setKelurahan] = useState<string>('');
-  const [alamat, setAlamat] = useState('');
+  
 
   const canGoNext = () => {
     switch (currentStep) {
@@ -171,13 +170,12 @@ export default function CekKebutuhankuPage() {
       case 2: return !!documentType;
       case 3: return !!kecamatan;
       case 4: return !!kelurahan;
-      case 5: return alamat.trim().length >= 10;
       default: return false;
     }
   };
 
   const handleNext = () => {
-    if (canGoNext() && currentStep < 6) setCurrentStep(currentStep + 1);
+    if (canGoNext() && currentStep < 5) setCurrentStep(currentStep + 1);
   };
 
   const handleBack = () => {
@@ -190,7 +188,6 @@ export default function CekKebutuhankuPage() {
     setDocumentType('');
     setKecamatan('');
     setKelurahan('');
-    setAlamat('');
   };
 
   const getResult = () => {
@@ -381,29 +378,11 @@ export default function CekKebutuhankuPage() {
               </div>
             )}
 
-            {/* Step 5: Alamat */}
+            {/* Step 5: Hasil */}
             {currentStep === 5 && (
               <div className="space-y-space-md">
                 <div>
-                  <h2 className="text-h2 font-semibold text-on-surface">Langkah 5 dari 6: Masukkan Alamat Lengkap</h2>
-                  <p className="text-body-md text-on-surface-variant mt-space-xs">Alamat lengkap tempat tinggal (RT/RW, nama jalan, dll.)</p>
-                </div>
-                <textarea
-                  value={alamat}
-                  onChange={(e) => setAlamat(e.target.value)}
-                  placeholder="Contoh: Jl. Pemuda No. 123, RT 03/RW 05, Kel. Jomblang, Kec. Candisari"
-                  className="w-full min-h-[120px] p-space-md rounded-xl border border-neutral-border bg-surface-container-low text-on-surface placeholder-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed transition-colors"
-                  rows={5}
-                />
-                <p className="text-label-sm text-on-surface-variant">Minimal 10 karakter</p>
-              </div>
-            )}
-
-            {/* Step 6: Hasil */}
-            {currentStep === 6 && (
-              <div className="space-y-space-md">
-                <div>
-                  <h2 className="text-h2 font-semibold text-on-surface">Langkah 6 dari 6: Hasil Pencarian</h2>
+                  <h2 className="text-h2 font-semibold text-on-surface">Langkah 5 dari 5: Hasil Pencarian</h2>
                   <p className="text-body-md text-on-surface-variant mt-space-xs">Berikut syarat, biaya, dan waktu untuk layanan Anda</p>
                 </div>
                 {(() => {
@@ -422,8 +401,6 @@ export default function CekKebutuhankuPage() {
                           <dd className="font-medium text-on-surface">{kecamatan}</dd>
                           <dt className="text-on-surface-variant">Kelurahan</dt>
                           <dd className="font-medium text-on-surface">{kelurahan}</dd>
-                          <dt className="text-on-surface-variant">Alamat</dt>
-                          <dd className="font-medium text-on-surface sm:col-span-2">{alamat}</dd>
                         </dl>
                       </div>
 
@@ -485,7 +462,7 @@ export default function CekKebutuhankuPage() {
                 <ChevronLeft className="w-5 h-5" aria-hidden />
                 <span>Kembali</span>
               </button>
-              {currentStep < 6 ? (
+              {currentStep < 5 ? (
                 <button
                   onClick={handleNext}
                   disabled={!canGoNext()}

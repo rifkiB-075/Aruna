@@ -126,9 +126,8 @@ export default function CekHoaksPage() {
         </div>
 
         {/* Scope Notice */}
-        <ScopeNotice variant="disclaimer" title="Disclaimer">
-          Data hoaks dikumpulkan dari laporan masyarakat & klarifikasi resmi Disdukcapil Kota Semarang.
-          Informasi dapat diperbarui sewaktu-waktu. Laporkan hoaks baru via chat asisten.
+        <ScopeNotice variant="disclaimer" title="Catatan">
+          Berikut daftar kabar burung (hoaks) yang sudah terkonfirmasi. Untuk memverifikasi klaim baru, tanyakan ke Asisten Aruna.
         </ScopeNotice>
 
         {/* PII Warning */}
