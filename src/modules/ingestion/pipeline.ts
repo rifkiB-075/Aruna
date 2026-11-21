@@ -141,6 +141,7 @@ export async function ingestDocument(
       .update({
         processing: "ready",
         status: "ready_for_review",
+        review_status: "ready_for_review",
       })
       .eq("id", sourceId);
 

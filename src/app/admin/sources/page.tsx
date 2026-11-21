@@ -13,6 +13,7 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
+  Send,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -77,6 +78,7 @@ export default function SourcesPage() {
   const [actionDialogOpen, setActionDialogOpen] = useState(false);
   const [actionType, setActionType] = useState<'approve' | 'reject' | 'deactivate' | null>(null);
   const [reviewNote, setReviewNote] = useState('');
+  const [submittingReview, setSubmittingReview] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     serviceTypeId: "",
   });
@@ -180,6 +182,25 @@ export default function SourcesPage() {
     setSelectedSource(source);
     setActionType(action);
     setActionDialogOpen(true);
+  };
+
+  const handleSubmitToReview = async (sourceId: string) => {
+    setSubmittingReview(sourceId);
+    try {
+      const res = await fetch(`/api/sources/${sourceId}`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        toast.success('Dokumen diajukan untuk ditinjau');
+        fetchSources();
+      } else {
+        toast.error(data.error || 'Gagal mengajukan dokumen');
+      }
+    } catch (error) {
+      console.error('Submit error:', error);
+      toast.error('Gagal mengajukan dokumen');
+    } finally {
+      setSubmittingReview(null);
+    }
   };
 
   const filteredSources = sources.filter((s) => {
@@ -406,6 +427,22 @@ export default function SourcesPage() {
                               </td>
                               <td className="p-space-md text-right">
                                 <div className="flex items-center justify-end gap-space-sm">
+                                  {/* Submit to Review - hanya untuk draft atau failed */}
+                                  {(source.status === 'draft' || source.processing === 'failed') && (
+                                    <Button
+                                      variant="ghost"
+                                      className="p-2"
+                                      onClick={() => handleSubmitToReview(source.id)}
+                                      disabled={submittingReview === source.id}
+                                      aria-label="Ajukan untuk ditinjau"
+                                    >
+                                      {submittingReview === source.id ? (
+                                        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                                      ) : (
+                                        <Send className="w-4 h-4 text-primary" aria-hidden />
+                                      )}
+                                    </Button>
+                                  )}
                                   <Button
                                     variant="ghost"
                                     className={`p-2 ${source.status !== 'ready_for_review' ? 'opacity-50 cursor-not-allowed' : ''}`}

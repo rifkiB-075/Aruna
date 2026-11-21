@@ -51,6 +51,7 @@ export default function SourceReviewDetailPage() {
   const [reviewNote, setReviewNote] = useState('');
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   useEffect(() => {
     checkRoleAndLoad();
@@ -58,14 +59,19 @@ export default function SourceReviewDetailPage() {
 
   async function checkRoleAndLoad() {
     try {
-      const roleRes = await fetch('/api/auth/role');
+      const [roleRes, userRes] = await Promise.all([
+        fetch('/api/auth/role'),
+        fetch('/api/auth/me')
+      ]);
       const roleData = await roleRes.json();
+      const userData = await userRes.json();
       
       if (!roleData.role || !['reviewer', 'super_admin'].includes(roleData.role)) {
         router.push('/admin/sources');
         return;
       }
       
+      setCurrentUserId(userData.user?.id || null);
       loadSource();
     } catch (err) {
       setError('Gagal memuat data');
@@ -317,25 +323,31 @@ export default function SourceReviewDetailPage() {
             </div>
 
             {/* Actions */}
-            <div className="flex flex-col sm:flex-row gap-space-md">
-              <Button
-                onClick={handleReject}
-                disabled={submitting || !reviewNote.trim()}
-                variant="destructive"
-                className="min-h-[44px]"
-              >
-                <XCircle className="w-4 h-4 mr-2" />
-                Tolak
-              </Button>
-              <Button
-                onClick={() => setShowConfirm(true)}
-                disabled={submitting}
-                className="min-h-[44px]"
-              >
-                <CheckCircle className="w-4 h-4 mr-2" />
-                Setuju & Aktifkan
-              </Button>
-            </div>
+            {/* empat-eyes: dokumen milik reviewer tidak bisa disetujui */}
+            {(() => {
+              const isOwnDocument = source.uploaded_by === currentUserId;
+              return (
+                <div className="flex flex-col sm:flex-row gap-space-md">
+                  <Button
+                    onClick={handleReject}
+                    disabled={submitting || !reviewNote.trim() || isOwnDocument}
+                    variant="destructive"
+                    className="min-h-[44px]"
+                  >
+                    <XCircle className="w-4 h-4 mr-2" />
+                    Tolak
+                  </Button>
+                  <Button
+                    onClick={() => setShowConfirm(true)}
+                    disabled={submitting || isOwnDocument}
+                    className="min-h-[44px]"
+                  >
+                    <CheckCircle className="w-4 h-4 mr-2" />
+                    {isOwnDocument ? 'Tidak Bisa Menyetujui Dokumen Sendiri' : 'Setuju & Aktifkan'}
+                  </Button>
+                </div>
+              );
+            })()}
 
             {/* Confirm Dialog */}
             {showConfirm && (
