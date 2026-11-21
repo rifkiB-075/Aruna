@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+/** Env opsional yang boleh ditulis kosong di .env.local tanpa menggagalkan validasi. */
+const optionalNonEmpty = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().min(1).optional()
+);
+
+const optionalUrl = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().url().optional()
+);
+
 const serverSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
@@ -7,8 +18,16 @@ const serverSchema = z.object({
   AI_PROVIDER: z.string().min(1),
   AI_MODEL: z.string().min(1),
   AI_API_KEY: z.string().min(1),
+  /** Khusus provider OpenRouter. Tidak dipakai bila AI_PROVIDER bukan openrouter. */
+  OPENROUTER_API_KEY: optionalNonEmpty,
+  OPENROUTER_SITE_URL: optionalUrl,
+  OPENROUTER_APP_NAME: optionalNonEmpty,
+  /** Daftar model gratis dipisah koma untuk fallback otomatis OpenRouter. */
+  OPENROUTER_FALLBACK_MODELS: optionalNonEmpty,
   EMBEDDING_PROVIDER: z.string().min(1),
   EMBEDDING_MODEL: z.string().min(1),
+  /** Kunci embedding bila provider embedding berbeda dari provider chat. */
+  EMBEDDING_API_KEY: optionalNonEmpty,
   EMBEDDING_DIMENSIONS: z.coerce.number().int().positive(),
   RAG_RELEVANCE_THRESHOLD: z.coerce.number().min(0).max(1),
   RAG_TOP_K: z.coerce.number().int().positive().default(5),
@@ -16,6 +35,8 @@ const serverSchema = z.object({
   OFFICIAL_CHANNEL_URL: z.string().url().optional(),
   CHAT_MAX_INPUT_CHARS: z.coerce.number().int().positive().default(1000),
   CHAT_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(10),
+  LLM_MAX_TOKENS: z.coerce.number().int().positive().default(1000),
+  LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
   RETENTION_DAYS_CHAT_EVENTS: z.coerce.number().int().positive().default(90),
   QUOTA_ANON_PER_DAY: z.coerce.number().int().positive().default(5),
   QUOTA_USER_PER_DAY: z.coerce.number().int().positive().default(20),
