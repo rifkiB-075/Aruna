@@ -1,0 +1,8 @@
+﻿# Baseline: temuan gitleaks pada riwayat commit df5d9d3 (nilai dev lokal Supabase, bukan secret produksi).
+# Diabaikan agar CI tidak gagal; riwayat tidak ditulis ulang. Rotasi/pembersihan riwayat bila diperlukan.
+df5d9d3af639f18d74b014775a30ac0c6635ce09:UsersAcersr.key:jwt:1
+df5d9d3af639f18d74b014775a30ac0c6635ce09:status.json:generic-api-key:10
+df5d9d3af639f18d74b014775a30ac0c6635ce09:status.json:generic-api-key:13
+df5d9d3af639f18d74b014775a30ac0c6635ce09:status.json:generic-api-key:15
+df5d9d3af639f18d74b014775a30ac0c6635ce09:status.json:jwt:2
+df5d9d3af639f18d74b014775a30ac0c6635ce09:status.json:jwt:16
