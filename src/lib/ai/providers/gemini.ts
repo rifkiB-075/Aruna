@@ -21,7 +21,7 @@ export class GeminiLLMAdapter implements LLMProvider {
     const controller = new AbortController();
     const timeoutMs = input.timeoutMs ?? 30000;
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
-    
+
     try {
       const response = await fetch(`${this.baseURL}chat/completions`, {
         method: "POST",
