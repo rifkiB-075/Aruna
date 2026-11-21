@@ -4,10 +4,14 @@ export interface GenerateInput {
   context: string;
   question: string;
   maxTokens?: number;
+  /** Timeout dalam milidetik. Default 30000 (30 detik). */
+  timeoutMs?: number;
 }
 export interface GenerateOutput {
   text: string;
   model: string;
+  /** Kenapa generasi berhenti: "stop" (normal), "length" (terpotong), "error", "timeout" */
+  finishReason?: string;
 }
 export interface GenerateChunk {
   delta: string;

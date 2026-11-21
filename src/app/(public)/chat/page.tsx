@@ -1,12 +1,16 @@
-import { ChatForm } from "@/components/features/ChatForm";
-import { ScopeNotice } from "@/components/features/ScopeNotice";
+'use client';
+
+import { Suspense } from 'react';
+import { ChatPageContent } from '@/components/features/ChatPageContent';
 
 export default function ChatPage() {
   return (
-    <div className="space-y-6">
-      <h1 className="text-h1 font-bold">Tanya asisten</h1>
-      <ScopeNotice compact />
-      <ChatForm />
-    </div>
+    <Suspense fallback={
+      <div className="fixed inset-0 flex items-center justify-center bg-surface">
+        <p className="text-body-md text-on-surface-variant">Memuat chat...</p>
+      </div>
+    }>
+      <ChatPageContent />
+    </Suspense>
   );
 }

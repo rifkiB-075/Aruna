@@ -1,10 +1,25 @@
-import { ShieldAlert } from "lucide-react";
+'use client';
 
-export function PiiWarning({ id }: { id?: string }) {
+import { AlertTriangle } from 'lucide-react';
+
+interface PiiWarningProps {
+  message?: string;
+  className?: string;
+}
+
+export function PiiWarning({ message, className = '' }: PiiWarningProps) {
+  const defaultMessage = 'Jangan bagikan NIK, KK, No. Akta, atau OTP ke siapapun termasuk kami. Staf Disdukcapil tidak pernah minta data sensitif lewat chat.';
+
   return (
-    <p id={id} className="flex items-start gap-2 text-body text-neutral-700">
-      <ShieldAlert aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-warning-700" />
-      <span>Jangan tulis NIK, nomor KK, alamat, atau nomor telepon di sini.</span>
-    </p>
+    <div
+      className={`flex gap-space-sm p-space-md rounded-xl bg-warning/10 border border-warning/30 text-warning text-body-md ${className}`}
+      role="alert"
+    >
+      <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 flex-shrink-0" aria-hidden="true" />
+      <div className="flex-1 min-w-0">
+        <p className="font-label-md text-label-md">Peringatan Keamanan</p>
+        <p className="mt-1">{message || defaultMessage}</p>
+      </div>
+    </div>
   );
 }

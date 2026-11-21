@@ -5,6 +5,8 @@
  * ponytail: automated scoring, CI integration, 50 test cases (T-028).
  */
 
+import dotenv from "dotenv";
+dotenv.config({ path: ".env.local" });
 import { createClient } from "@supabase/supabase-js";
 import { processChat } from "../modules/chat/orchestrator";
 import { EVAL_CASES, evaluateCase } from "../modules/eval/cases";

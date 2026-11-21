@@ -7,14 +7,15 @@ describe('Migration 0004 struktur', () => {
   // Gunakan ANON_KEY untuk query struktur (read-only, limit 0)
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
   
-  // Skip jika menggunakan placeholder (cloud credentials belum di-set)
-  const isPlaceholder = supabaseUrl.includes('YOUR_PROJECT_REF') || supabaseKey.includes('YOUR_ANON_KEY');
+  // Skip jika menggunakan placeholder (cloud credentials belum di-set) atau URL localhost tanpa supabase running
+  const isPlaceholder = supabaseUrl.includes('YOUR_PROJECT_REF') || supabaseKey.includes('YOUR_ANON_KEY') || supabaseKey === '***';
+  const isLocalhost = supabaseUrl.includes('127.0.0.1') || supabaseUrl.includes('localhost');
 
   const supabase = createClient(supabaseUrl, supabaseKey, {
     auth: { persistSession: false }
   });
 
-  const itOrSkip = isPlaceholder ? it.skip : it;
+  const itOrSkip = (isPlaceholder || isLocalhost) ? it.skip : it;
 
   itOrSkip('tabel citizen_accounts ada dengan kolom wajib', async () => {
     const { data, error } = await supabase

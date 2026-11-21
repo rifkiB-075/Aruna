@@ -1,0 +1,133 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { OpenAILLMAdapter } from "./openai";
+
+const INPUT = { system: "sistem", context: "konteks", question: "pertanyaan" };
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("OpenAILLMAdapter dengan OpenRouter", () => {
+  it("mengirim ke base URL OpenRouter beserta header atribusi", async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(
+          JSON.stringify({
+            model: "google/gemma-4-26b-a4b-it:free",
+            choices: [{ message: { content: "Jawaban [1]" }, finish_reason: "stop" }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const adapter = new OpenAILLMAdapter({
+      apiKey: "test-key",
+      model: "google/gemma-4-26b-a4b-it:free",
+      baseURL: "https://openrouter.ai/api/v1",
+      extraHeaders: {
+        "HTTP-Referer": "https://aruna.example",
+        "X-OpenRouter-Title": "Aruna",
+      },
+    });
+
+    const output = await adapter.generate(INPUT);
+    expect(output.text).toBe("Jawaban [1]");
+    expect(output.finishReason).toBe("stop");
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");
+
+    const headers = init?.headers as Record<string, string>;
+    expect(headers.Authorization).toBe("Bearer test-key");
+    expect(headers["HTTP-Referer"]).toBe("https://aruna.example");
+    expect(headers["X-OpenRouter-Title"]).toBe("Aruna");
+
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    expect(body.model).toBe("google/gemma-4-26b-a4b-it:free");
+    expect(body.models).toBeUndefined();
+  });
+
+  it("memakai array models untuk fallback gratis", async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(
+          JSON.stringify({
+            model: "nvidia/nemotron-3.5-lightning:free",
+            choices: [{ message: { content: "Jawaban [1]" }, finish_reason: "stop" }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const adapter = new OpenAILLMAdapter({
+      apiKey: "test-key",
+      model: "google/gemma-4-26b-a4b-it:free",
+      baseURL: "https://openrouter.ai/api/v1",
+      fallbackModels: ["nvidia/nemotron-3.5-lightning:free", "openrouter/free"],
+    });
+
+    await adapter.generate(INPUT);
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    expect(body.models).toEqual([
+      "google/gemma-4-26b-a4b-it:free",
+      "nvidia/nemotron-3.5-lightning:free",
+      "openrouter/free",
+    ]);
+    expect(body.model).toBeUndefined();
+  });
+
+  it("meneruskan pesan error JSON dari provider", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async (_input: RequestInfo | URL, _init?: RequestInit) =>
+          new Response(JSON.stringify({ error: { message: "No auth credentials found" } }), {
+            status: 401,
+          })
+      )
+    );
+
+    const adapter = new OpenAILLMAdapter({
+      apiKey: "salah",
+      model: "google/gemma-4-26b-a4b-it:free",
+      baseURL: "https://openrouter.ai/api/v1",
+    });
+
+    await expect(adapter.generate(INPUT)).rejects.toThrow("No auth credentials found");
+  });
+
+  it("menampilkan metadata raw saat provider upstream rate-limited", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async (_input: RequestInfo | URL, _init?: RequestInit) =>
+          new Response(
+            JSON.stringify({
+              error: {
+                code: 429,
+                message: "Provider returned error",
+                metadata: {
+                  raw: "google/gemma-4-26b-a4b-it:free is temporarily rate-limited upstream",
+                  provider_name: "Google AI Studio",
+                },
+              },
+            }),
+            { status: 429 }
+          )
+      )
+    );
+
+    const adapter = new OpenAILLMAdapter({
+      apiKey: "test-key",
+      model: "google/gemma-4-26b-a4b-it:free",
+      baseURL: "https://openrouter.ai/api/v1",
+    });
+
+    await expect(adapter.generate(INPUT)).rejects.toThrow(/temporarily rate-limited upstream/);
+  });
+});

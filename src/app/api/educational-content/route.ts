@@ -8,8 +8,9 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from('contents')
-    .select('id, title, kind, body')
+    .select('id, title, kind, body, video_url, updated_at')
     .eq('status', 'published')
+    .order('updated_at', { ascending: false })
     .limit(50);
 
   if (error) {

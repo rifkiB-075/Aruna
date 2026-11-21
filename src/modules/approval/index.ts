@@ -44,7 +44,7 @@ export async function submitForReview(
   // Update status
   const { error: updateError } = await supabase
     .from("sources")
-    .update({ status: "ready_for_review" })
+    .update({ status: "ready_for_review", review_status: "ready_for_review" })
     .eq("id", sourceId);
 
   if (updateError) {
@@ -101,6 +101,7 @@ export async function approveSource(
     .from("sources")
     .update({
       status: "active",
+      review_status: "approved",
       approved_by: actorId,
       review_note: reviewNote,
     })
@@ -151,6 +152,7 @@ export async function rejectSource(
     .from("sources")
     .update({
       status: "rejected",
+      review_status: "rejected",
       approved_by: actorId,
       review_note: reviewNote,
     })
@@ -198,7 +200,7 @@ export async function deactivateSource(
 
   const { error: updateError } = await supabase
     .from("sources")
-    .update({ status: "inactive", review_note: reason })
+    .update({ status: "inactive", review_status: "superseded", review_note: reason })
     .eq("id", sourceId);
 
   if (updateError) {

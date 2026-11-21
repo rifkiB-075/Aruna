@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("beranda menampilkan batas cakupan", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("note").first()).toContainText("tidak menerima pengajuan");
+  await expect(page.getByRole("note").first()).toContainText("Portal Edukasi Mandiri");
 });
 
 test("admin tertutup untuk anonim", async ({ page }) => {

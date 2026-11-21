@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { AlertCircle, CheckCircle2, HelpCircle, Shield, ArrowLeft, ShieldCheck } from 'lucide-react';
 
 type VerificationResult = 'sesuai' | 'bertentangan' | 'tidak_pasti';
 
@@ -56,94 +57,162 @@ export default function CekHoaks() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
-      <div>
-        <h1 className="text-h1 font-bold">Cek Hoaks/Penipuan</h1>
-        <p className="mt-2 text-body text-neutral-600">
+    <div className="w-full max-w-5xl mx-auto px-space-md lg:px-space-xl pt-space-lg pb-space-3xl">
+      {/* Hero Header */}
+      <div className="w-full text-center max-w-3xl mx-auto mb-space-xl">
+        <div className="inline-flex items-center gap-space-xs px-space-md py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm mb-space-md shadow-sm">
+          <ShieldCheck className="w-[18px] h-[18px]" />
+          <span>Klarifikasi Berita</span>
+        </div>
+        <h1 className="text-display font-bold text-on-surface tracking-tight mb-space-xs">
+          Cek Fakta & Hoaks Layanan
+        </h1>
+        <p className="text-body-md text-neutral-secondary max-w-2xl mx-auto">
           Paste klaim atau pesan yang Anda terima untuk dicek kesesuaiannya dengan informasi resmi.
         </p>
       </div>
 
       {!result && (
-        <section className="space-y-4">
-          <div>
-            <label htmlFor="claim" className="mb-2 block text-body-lg font-semibold">
-              Klaim/Pesan yang Ingin Dicek
-            </label>
-            <textarea
-              id="claim"
-              value={claim}
-              onChange={(e) => setClaim(e.target.value)}
-              className="min-h-40 w-full rounded-md border border-neutral-700 p-3 text-body"
-              maxLength={2000}
-              placeholder='Contoh: "Bikin KTP harus bayar 500 ribu" atau "Layanan KIA bisa online lewat WhatsApp"'
-            />
-            <p className="mt-1 text-body-sm text-neutral-600">
-              {claim.length}/2000 karakter • Jangan sertakan NIK atau data pribadi
-            </p>
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-space-md">
+          <div className="lg:col-span-8 bg-surface rounded-2xl shadow-sm p-space-lg">
+            <div className="space-y-space-md">
+              <div>
+                <label htmlFor="claim" className="block text-h3 font-semibold text-on-surface mb-space-sm">
+                  Klaim/Pesan yang Ingin Dicek
+                </label>
+                <textarea
+                  id="claim"
+                  value={claim}
+                  onChange={(e) => setClaim(e.target.value)}
+                  className="min-h-40 w-full rounded-xl border border-outline bg-surface p-space-md text-body-md text-on-surface placeholder:text-neutral-secondary focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all"
+                  maxLength={2000}
+                  placeholder='Contoh: "Bikin KTP harus bayar 500 ribu" atau "Layanan KIA bisa online lewat WhatsApp"'
+                />
+                <p className="text-label-sm text-neutral-secondary mt-space-xs">
+                  {claim.length}/2000 karakter • Jangan sertakan NIK atau data pribadi
+                </p>
+              </div>
+
+              <Button 
+                onClick={handleVerify} 
+                disabled={loading || claim.trim().length < 10}
+                className="min-h-touch w-full"
+              >
+                {loading ? 'Memverifikasi...' : 'Cek Klaim'}
+              </Button>
+
+              {error && (
+                <div className="flex items-center gap-space-sm text-danger-700 bg-error-container p-space-md rounded-xl">
+                  <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                  <p className="text-body-md">{error}</p>
+                </div>
+              )}
+            </div>
           </div>
 
-          <Button onClick={handleVerify} disabled={loading || claim.trim().length < 10}>
-            {loading ? 'Memverifikasi...' : 'Cek Klaim'}
-          </Button>
-
-          {error && <p className="text-danger-700">{error}</p>}
-        </section>
+          <div className="lg:col-span-4 bg-surface-container rounded-2xl p-space-lg flex flex-col justify-between shadow-sm">
+            <div>
+              <div className="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-primary mb-space-sm">
+                <Shield className="w-6 h-6" />
+              </div>
+              <h3 className="text-h3 text-on-surface mb-space-xs font-semibold">
+                Kenapa Cek Hoaks Penting?
+              </h3>
+              <p className="text-body-md text-neutral-secondary mb-space-sm">
+                Banyak beredar pesan menyesatkan tentang pungutan biaya, syarat berbelit, atau isu blangko kosong.
+              </p>
+              <p className="text-body-md text-neutral-secondary">
+                Verifikasi klaim sebelum percaya dan sebarkan.
+              </p>
+            </div>
+          </div>
+        </div>
       )}
 
       {result && (
-        <section className="space-y-6">
+        <div className="w-full space-y-space-lg">
           <div
-            className={`rounded-md border p-4 ${
+            className={`rounded-2xl shadow-sm p-space-lg border transition-all ${
               result.result === 'sesuai'
-                ? 'border-success-200 bg-success-50'
+                ? 'border-success-700 bg-surface-container-low'
                 : result.result === 'bertentangan'
-                  ? 'border-danger-200 bg-danger-50'
-                  : 'border-neutral-200 bg-neutral-50'
+                  ? 'border-danger-700 bg-surface-container-low'
+                  : 'border-outline bg-surface-container-low'
             }`}
           >
-            <h2 className="text-h2 font-bold">
-              {result.result === 'sesuai' && '✓ Sesuai Sumber Resmi'}
-              {result.result === 'bertentangan' && '✗ Bertentangan dengan Sumber Resmi'}
-              {result.result === 'tidak_pasti' && '? Tidak Dapat Dipastikan'}
-            </h2>
-            <p className="mt-2 text-body">{result.explanation}</p>
+            <div className="flex items-start gap-space-md">
+              {result.result === 'sesuai' && <CheckCircle2 className="w-10 h-10 text-success-700 flex-shrink-0" />}
+              {result.result === 'bertentangan' && <AlertCircle className="w-10 h-10 text-danger-700 flex-shrink-0" />}
+              {result.result === 'tidak_pasti' && <HelpCircle className="w-10 h-10 text-neutral-secondary flex-shrink-0" />}
+              
+              <div className="flex-1">
+                <h2 className="text-h2 font-bold text-on-surface mb-space-xs">
+                  {result.result === 'sesuai' && 'Sesuai Sumber Resmi'}
+                  {result.result === 'bertentangan' && 'Bertentangan dengan Sumber Resmi'}
+                  {result.result === 'tidak_pasti' && 'Tidak Dapat Dipastikan'}
+                </h2>
+                <p className="text-body-md text-on-surface">{result.explanation}</p>
+              </div>
+            </div>
           </div>
 
-          {result.sources.length > 0 && (
-            <div className="rounded-md border border-neutral-200 bg-surface p-4">
-              <h3 className="font-semibold">Sumber Referensi:</h3>
-              <ul className="mt-2 list-inside list-disc space-y-1 text-body-sm text-neutral-700">
-                {result.sources.map((src, i) => (
-                  <li key={i}>{src}</li>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-md">
+            {result.sources.length > 0 && (
+              <div className="lg:col-span-5 bg-surface rounded-2xl shadow-sm p-space-lg">
+                <h3 className="text-h3 font-semibold text-on-surface mb-space-sm">Sumber Referensi</h3>
+                <ul className="space-y-space-xs">
+                  {result.sources.map((src, i) => (
+                    <li key={i} className="flex gap-space-sm text-body-md text-neutral-secondary">
+                      <span className="text-primary flex-shrink-0">•</span>
+                      <span>{src}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="lg:col-span-7 bg-primary-container rounded-2xl shadow-sm border border-primary p-space-lg">
+              <div className="flex items-center gap-space-sm mb-space-sm">
+                <Shield className="w-6 h-6 text-primary" />
+                <h3 className="text-h3 font-semibold text-on-surface">Tips Mengenali Calo dan Penipuan</h3>
+              </div>
+              <ul className="space-y-space-sm">
+                {result.tips.map((tip, i) => (
+                  <li key={i} className="flex gap-space-sm text-body-md text-on-surface">
+                    <span className="text-primary flex-shrink-0">•</span>
+                    <span>{tip}</span>
+                  </li>
                 ))}
               </ul>
             </div>
-          )}
+          </div>
 
-          <div className="rounded-md border border-primary-200 bg-primary-50 p-4">
-            <h3 className="font-semibold text-primary-900">Tips Mengenali Calo dan Penipuan:</h3>
-            <ul className="mt-2 space-y-2 text-body-sm text-primary-800">
-              {result.tips.map((tip, i) => (
-                <li key={i} className="flex gap-2">
-                  <span className="text-primary-600">•</span>
-                  <span className="flex-1">{tip}</span>
-                </li>
-              ))}
+          <div className="bg-surface-container rounded-2xl p-space-lg">
+            <p className="text-h3 font-semibold text-on-surface mb-space-sm">Catatan Penting</p>
+            <ul className="space-y-space-xs text-body-md text-neutral-secondary">
+              <li className="flex gap-space-sm">
+                <span>•</span>
+                <span>Hasil verifikasi berdasarkan sumber resmi yang tersedia saat ini.</span>
+              </li>
+              <li className="flex gap-space-sm">
+                <span>•</span>
+                <span>Untuk kepastian, selalu konfirmasi ke Disdukcapil Kota Semarang langsung.</span>
+              </li>
+              <li className="flex gap-space-sm">
+                <span>•</span>
+                <span>Laporkan penipuan atau calo ke pihak berwenang.</span>
+              </li>
             </ul>
           </div>
 
-          <div className="rounded-md bg-muted p-4 text-body-sm text-muted-foreground">
-            <p className="font-semibold">Catatan Penting:</p>
-            <ul className="mt-2 list-inside list-disc space-y-1">
-              <li>Hasil verifikasi berdasarkan sumber resmi yang tersedia saat ini.</li>
-              <li>Untuk kepastian, selalu konfirmasi ke Disdukcapil Kota Semarang langsung.</li>
-              <li>Laporkan penipuan atau calo ke pihak berwenang.</li>
-            </ul>
-          </div>
-
-          <Button onClick={reset}>Cek Klaim Lain</Button>
-        </section>
+          <Button 
+            onClick={reset}
+            className="min-h-touch inline-flex items-center gap-space-sm"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Cek Klaim Lain
+          </Button>
+        </div>
       )}
     </div>
   );

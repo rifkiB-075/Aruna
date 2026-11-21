@@ -18,33 +18,49 @@ export class GeminiLLMAdapter implements LLMProvider {
   }
 
   async generate(input: GenerateInput): Promise<GenerateOutput> {
-    const response = await fetch(`${this.baseURL}chat/completions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: this.model,
-        messages: [
-          { role: "system", content: input.system },
-          { role: "user", content: `${input.context}\n\n${input.question}` },
-        ],
-        max_tokens: input.maxTokens ?? 1000,
-        temperature: 0.3,
-      }),
-    });
+    const controller = new AbortController();
+    const timeoutMs = input.timeoutMs ?? 30000;
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
-    if (!response.ok) {
-      const err = await response.text();
-      throw new Error(`Gemini API error ${response.status}: ${err}`);
+    try {
+      const response = await fetch(`${this.baseURL}chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: this.model,
+          messages: [
+            { role: "system", content: input.system },
+            { role: "user", content: `${input.context}\n\n${input.question}` },
+          ],
+          max_tokens: input.maxTokens ?? 1000,
+          temperature: 0.3,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        const err = await response.text();
+        throw new Error(`Gemini API error ${response.status}: ${err}`);
+      }
+
+      const data = await response.json();
+      const choice = data.choices[0];
+      return {
+        text: choice?.message?.content ?? "",
+        model: data.model,
+        finishReason: choice?.finish_reason,
+      };
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        throw new Error(`LLM timeout after ${timeoutMs}ms`);
+      }
+      throw err;
+    } finally {
+      clearTimeout(timeout);
     }
-
-    const data = await response.json();
-    return {
-      text: data.choices[0]?.message?.content ?? "",
-      model: data.model,
-    };
   }
 
   async *stream(input: GenerateInput): AsyncIterable<GenerateChunk> {

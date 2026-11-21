@@ -1,0 +1,45 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ChatInterface } from './ChatInterface';
+
+export function ChatPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [sessionId, setSessionId] = useState<string | undefined>();
+  const [initialQuery, setInitialQuery] = useState<string | undefined>();
+
+  useEffect(() => {
+    const session = searchParams.get('session');
+    const query = searchParams.get('q');
+    setSessionId(session || undefined);
+    setInitialQuery(query || undefined);
+    
+    // Clear query param setelah diambil
+    if (query) {
+      const newUrl = session ? `/chat?session=${session}` : '/chat';
+      router.replace(newUrl);
+    }
+  }, [searchParams, router]);
+
+  function handleNewChat() {
+    setSessionId(undefined);
+    setInitialQuery(undefined);
+    router.push('/chat');
+  }
+
+  function handleNewSession(newSessionId: string) {
+    router.push(`/chat?session=${newSessionId}`);
+  }
+
+  return (
+    <div className="h-screen">
+      <ChatInterface 
+        sessionId={sessionId}
+        onNewSession={handleNewSession}
+        initialQuery={initialQuery}
+      />
+    </div>
+  );
+}

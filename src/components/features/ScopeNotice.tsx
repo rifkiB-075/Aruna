@@ -1,14 +1,41 @@
-import { Info } from "lucide-react";
+'use client';
 
-export function ScopeNotice({ compact = false }: { compact?: boolean }) {
+import { Shield, AlertCircle, Info } from 'lucide-react';
+
+interface ScopeNoticeProps {
+  variant?: 'info' | 'warning' | 'disclaimer';
+  title?: string;
+  children: React.ReactNode;
+  className?: string;
+}
+
+const icons = {
+  info: Shield,
+  warning: AlertCircle,
+  disclaimer: Info,
+};
+
+const colors = {
+  info: 'bg-primary-fixed text-on-primary-fixed border-primary-fixed-dim',
+  warning: 'bg-secondary-fixed text-on-secondary-fixed border-secondary-fixed-dim',
+  disclaimer: 'bg-tertiary-fixed text-on-tertiary-fixed border-tertiary-fixed-dim',
+};
+
+export function ScopeNotice({ variant = 'info', title, children, className = '' }: ScopeNoticeProps) {
+  const Icon = icons[variant];
+
   return (
-    <aside role="note" className="flex gap-3 rounded-md border border-info-700 bg-primary-100 p-4 text-neutral-900">
-      <Info aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-info-700" />
-      <p className="text-body">
-        {compact
-          ? "Aruna hanya memberi informasi, bukan tempat mengurus dokumen."
-          : "Aruna membantu Anda memahami syarat dan alur layanan. Aruna tidak menerima pengajuan. Pengurusan dilakukan lewat kanal resmi Disdukcapil: Sidnok (layanan online) atau datang ke kantor."}
-      </p>
-    </aside>
+    <div
+      className={`flex gap-space-sm p-space-md rounded-xl border ${colors[variant]} ${className}`}
+      role={variant === 'warning' ? 'alert' : 'note'}
+    >
+      <Icon className="w-5 h-5 shrink-0 mt-0.5 flex-shrink-0" aria-hidden="true" />
+      <div className="flex-1 min-w-0">
+        {title && <p className="font-label-md text-label-md">{title}</p>}
+        <div className="text-body-md text-on-surface-variant mt-1">
+          {children}
+        </div>
+      </div>
+    </div>
   );
 }

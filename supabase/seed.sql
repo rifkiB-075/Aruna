@@ -15,3 +15,5 @@ insert into service_types (code, name, category, channel, portal_status) values
   ('KUTIPAN2', 'Kutipan Kedua', 'Pencatatan Sipil', null, 'unavailable'),
   ('IKD', 'Identitas Kependudukan Digital (IKD)', 'Kependudukan', 'campuran', 'draft')
 on conflict (code) do nothing;
+
+-- Admin test accounts: lihat supabase/seed_test_accounts.sql (jalankan manual setelah migrasi)
