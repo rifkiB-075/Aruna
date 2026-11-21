@@ -27,9 +27,10 @@ alter table sources add column if not exists responsible_person text;
 -- Replace chain
 alter table sources add column if not exists replaces_source_id uuid references sources(id);
 
--- Constraints
-alter table sources add constraint sources_topic_key_unique 
-  unique (service_type_id, topic_key) where topic_key is not null;
+-- Partial unique index: satu topic_key aktif per service_type
+create unique index if not exists sources_topic_key_active_idx 
+  on sources (service_type_id, topic_key) 
+  where status = 'active' and topic_key is not null;
 
 -- ---------- 3. Fungsi Approval dengan Enforced Rules ----------
 create or replace function public.approve_source(p_source_id uuid)
@@ -199,8 +200,14 @@ create policy "Editor can only update own draft sources" on sources
 
 -- Reviewer bisa approve/reject via fungsi, tidak langsung
 drop policy if exists "Reviewer can update sources" on sources;
-create policy "Reviewer can read all sources" on sources
-  for select using (true);
+create policy "Reviewer can read sources for review" on sources
+  for select using (
+    exists (
+      select 1 from profiles 
+      where id = auth.uid() 
+      and role in ('reviewer', 'super_admin')
+    )
+  );
 
 -- ---------- 6. Helper: Reset to draft after rejection ----------
 create or replace function public.reset_source_for_revision(p_source_id uuid)
