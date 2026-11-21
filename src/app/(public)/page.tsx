@@ -14,7 +14,7 @@ export default function HomePage() {
   return (
     <>
       <TopScopeNotice />
-      <div className="w-full max-w-5xl mx-auto px-space-md lg:px-space-xl pt-space-lg pb-[280px] flex flex-col items-center">
+      <div className="w-full max-w-5xl mx-auto px-space-md lg:px-space-xl pt-space-lg pb-space-xl flex flex-col items-center">
         <div className="w-full text-center max-w-3xl mb-space-xl flex flex-col items-center">
           <div className="inline-flex items-center gap-space-xs px-space-md py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm mb-space-md shadow-sm">
             <ShieldCheck className="w-[18px] h-[18px]" />

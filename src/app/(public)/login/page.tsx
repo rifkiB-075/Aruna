@@ -127,7 +127,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="h-[44px] w-full rounded-md bg-primary-700 font-semibold text-white hover:bg-primary-600 disabled:opacity-50"
+          className="h-[44px] w-full rounded-md bg-primary font-semibold text-on-primary transition-colors hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50"
         >
           {loading ? "Memproses..." : isSignup ? "Daftar" : "Masuk"}
         </button>

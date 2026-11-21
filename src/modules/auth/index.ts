@@ -8,6 +8,37 @@ export interface AuthUser {
   role: AdminRole;
 }
 
+export interface SessionInfo {
+  email?: string;
+  /** null = sudah login tetapi bukan admin (mis. akun warga) */
+  role: AdminRole | null;
+}
+
+/**
+ * Info sesi untuk UI: sudah login atau belum, dan role admin bila ada.
+ * Berbeda dari getCurrentUser yang mengembalikan null untuk non-admin.
+ */
+export async function getSessionInfo(): Promise<SessionInfo | null> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return null;
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return {
+    email: user.email,
+    role: (profile?.role as AdminRole | undefined) ?? null,
+  };
+}
+
 /**
  * Get current authenticated user + role dari profiles.
  * Return null bila tidak autentikasi atau tidak punya role (bukan admin).
@@ -21,7 +52,6 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 
   if (!user) return null;
 
-  // Ambil role dari profiles
   const { data: profile } = await supabase
     .from("profiles")
     .select("role")
@@ -40,18 +70,15 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 /**
  * Require authenticated admin dengan role tertentu.
  * Fail-closed: redirect ke /login bila tidak autentikasi, notFound bila role tidak cocok.
- * ponytail: custom error page, audit log login attempt.
  */
 export async function requireRole(allowed: AdminRole[]): Promise<AuthUser> {
   const user = await getCurrentUser();
 
   if (!user) {
-    // Tidak autentikasi → redirect ke login
     redirect("/login");
   }
 
   if (!allowed.includes(user.role)) {
-    // Role tidak diizinkan → 404 (fail-closed, tidak expose info)
     notFound();
   }
 
@@ -59,20 +86,17 @@ export async function requireRole(allowed: AdminRole[]): Promise<AuthUser> {
 }
 
 /**
- * Require admin role, return 404 for both unauthenticated and non-admin.
- * Fail-closed: tidak expose informasi apakah route admin exist untuk anon user.
- * Digunakan di admin layout untuk prevent enumeration.
+ * Require admin role, return 404 untuk anonim maupun non-admin.
+ * Fail-closed: tidak mengungkap apakah route admin ada. Dipakai di admin layout.
  */
 export async function requireAdminOr404(): Promise<AuthUser> {
   const user = await getCurrentUser();
 
   if (!user) {
-    // Tidak autentikasi → 404 (fail-closed, non-discoverable)
     notFound();
   }
 
   if (!["admin", "editor", "reviewer", "super_admin"].includes(user.role)) {
-    // Bukan role admin → 404
     notFound();
   }
 
@@ -85,4 +109,30 @@ export async function requireAdminOr404(): Promise<AuthUser> {
 export async function hasRole(allowed: AdminRole[]): Promise<boolean> {
   const user = await getCurrentUser();
   return user !== null && allowed.includes(user.role);
+}
+
+/**
+ * Get user ID only, return null bila tidak autentikasi.
+ * Untuk API routes yang perlu cek 401/403 manual.
+ */
+export async function getUserId(): Promise<string | null> {
+  const user = await getCurrentUser();
+  return user?.id ?? null;
+}
+
+/**
+ * Check role untuk API, return user atau throw Response 401/403.
+ */
+export async function requireRoleForApi(allowed: AdminRole[]): Promise<AuthUser> {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    throw Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (!allowed.includes(user.role)) {
+    throw Response.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  return user;
 }

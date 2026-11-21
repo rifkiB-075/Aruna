@@ -15,20 +15,27 @@ export function Dialog({ open, onOpenChange, children }: DialogProps) {
   return (
     <>
       <div
-        className="fixed inset-0 bg-black/50 z-40"
+        className="fixed inset-0 z-40 bg-black/50"
         onClick={() => onOpenChange(false)}
         aria-hidden="true"
       />
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="relative w-full max-w-lg">{children}</div>
+      <div className="fixed inset-0 z-50 overflow-y-auto">
+        <div className="flex min-h-full items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="relative w-full"
+            style={{ maxWidth: 672 }}
+          >
+            {children}
+          </div>
+        </div>
       </div>
     </>
   );
 }
 
-interface DialogContentProps extends React.HTMLAttributes<HTMLDivElement> {}
-
-export function DialogContent({ className, children, ...props }: DialogContentProps) {
+export function DialogContent({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
@@ -42,21 +49,31 @@ export function DialogContent({ className, children, ...props }: DialogContentPr
   );
 }
 
-interface DialogHeaderProps extends React.HTMLAttributes<HTMLDivElement> {}
-
-export function DialogHeader({ className, children, ...props }: DialogHeaderProps) {
-  return <div className={cn("mb-space-md", className)} {...props}>{children}</div>;
+export function DialogHeader({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={cn("mb-space-md", className)} {...props}>
+      {children}
+    </div>
+  );
 }
 
-interface DialogTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {}
-
-export function DialogTitle({ className, children, ...props }: DialogTitleProps) {
-  return <h2 className={cn("text-h2 font-semibold text-on-surface", className)} {...props}>{children}</h2>;
+export function DialogTitle({ className, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
+  return (
+    <h2 className={cn("text-h2 font-semibold text-on-surface", className)} {...props}>
+      {children}
+    </h2>
+  );
 }
 
-interface DialogFooterProps extends React.HTMLAttributes<HTMLDivElement> {}
+export function DialogBody({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={className} {...props}>
+      {children}
+    </div>
+  );
+}
 
-export function DialogFooter({ className, children, ...props }: DialogFooterProps) {
+export function DialogFooter({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn("flex items-center justify-end gap-space-sm mt-space-md", className)}

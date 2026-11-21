@@ -1,22 +1,33 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import { ConsentBanner } from "@/components/features/ConsentBanner";
 import { LayoutSwitcher } from "@/components/features/LayoutSwitcher";
+import { getSessionInfo } from "@/modules/auth";
 
-const font = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const font = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "Aruna | Portal Edukasi Layanan Disdukcapil Kota Semarang",
-  description: "Informasi syarat, alur, biaya, dan waktu layanan administrasi kependudukan. Portal edukasi, bukan kanal pengajuan resmi.",
+  title: "Aruna: Portal Edukasi Disdukcapil",
+  description:
+    "Portal untuk sosialisasi dan edukasi layanan administrasi kependudukan. Pengajuan dokumen dilakukan melalui kanal resmi Disdukcapil.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const session = await getSessionInfo();
+
   return (
-    <html lang="id" className={font.variable}>
-      <body className="font-sans">
-        <LayoutSwitcher>{children}</LayoutSwitcher>
-        <ConsentBanner />
+    <html lang="id" className={font.className}>
+      <body>
+        <LayoutSwitcher
+          adminRole={session?.role ?? undefined}
+          userEmail={session?.email ?? null}
+          isLoggedIn={session !== null}
+        >
+          {children}
+        </LayoutSwitcher>
       </body>
     </html>
   );
