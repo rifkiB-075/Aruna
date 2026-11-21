@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Send, ShieldAlert, Bot, User } from 'lucide-react';
+import { Send, ShieldAlert, Bot } from 'lucide-react';
 import { useConsent } from './ConsentBanner';
+import { ChatMessage } from './ChatMessage';
 
 interface Message {
   id: string;
@@ -158,32 +159,13 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
         ) : (
           <div className="space-y-space-md">
             {messages.map((msg) => (
-              <div
+              <ChatMessage
                 key={msg.id}
-                className={`flex gap-space-md ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
-                {msg.role === 'assistant' && (
-                  <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
-                    <Bot className="w-5 h-5 text-on-primary" />
-                  </div>
-                )}
-                <div
-                  className={`
-                    px-space-md py-space-sm rounded-xl max-w-[75%]
-                    ${msg.role === 'user' 
-                      ? 'bg-primary text-on-primary' 
-                      : 'bg-surface-container text-on-surface'
-                    }
-                  `}
-                >
-                  <p className="text-body-md whitespace-pre-wrap">{msg.content}</p>
-                </div>
-                {msg.role === 'user' && (
-                  <div className="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center shrink-0">
-                    <User className="w-5 h-5 text-on-surface-variant" />
-                  </div>
-                )}
-              </div>
+                id={msg.id}
+                role={msg.role}
+                content={msg.content}
+                createdAt={msg.created_at}
+              />
             ))}
             <div ref={messagesEndRef} />
           </div>
@@ -210,8 +192,12 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
           )}
 
           {/* Input Form */}
-          <form onSubmit={handleSubmit} className="relative">
+          <form onSubmit={handleSubmit} className="relative" aria-label="Form pertanyaan">
+            <label htmlFor="chat-input" className="sr-only">
+              Ketik pertanyaan Anda
+            </label>
             <textarea
+              id="chat-input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -223,6 +209,7 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
               placeholder="Ketik pertanyaan Anda... (Enter untuk kirim, Shift+Enter untuk baris baru)"
               disabled={loading || !hasConsent}
               rows={3}
+              aria-describedby="chat-hint"
               className="w-full resize-none rounded-xl border border-outline bg-surface px-space-md py-space-sm pr-14 text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
             />
             <button
@@ -235,7 +222,7 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
             </button>
           </form>
 
-          <p className="text-label-sm text-on-surface-variant text-center">
+          <p id="chat-hint" className="text-label-sm text-on-surface-variant text-center">
             Jawaban AI berdasarkan sumber resmi. Untuk kepastian, konfirmasi ke Disdukcapil langsung.
           </p>
         </div>

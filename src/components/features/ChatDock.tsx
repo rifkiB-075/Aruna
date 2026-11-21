@@ -17,7 +17,7 @@ export function ChatDock() {
   };
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-outline px-space-md lg:px-space-xl py-space-md">
+    <div className="w-full bg-surface border-t border-outline px-space-md py-space-md">
       <div className="max-w-4xl mx-auto flex flex-col gap-space-sm">
         {!hasConsent && (
           <div className="flex items-center gap-space-xs px-space-sm py-2 rounded-lg bg-warning-container border border-warning-700/20">

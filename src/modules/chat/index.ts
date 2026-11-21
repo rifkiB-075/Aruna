@@ -1,12 +1,13 @@
 import { scanAndRedact } from "@/lib/privacy";
 import type { ChatStatus } from "@/types";
-import { processChat } from "./orchestrator";
+import { processChat, type ChatResponse } from "./orchestrator";
 import { createClient } from "@/lib/supabase/server";
 
 export interface ChatResult {
   status: ChatStatus;
   answer?: string;
   piiWarning: boolean;
+  diagnostic?: ChatResponse["diagnostic"];
 }
 
 /**
@@ -23,7 +24,7 @@ export async function handleChat(question: string, _simpleLanguage = false, _jav
   // Delegasi ke orchestrator lengkap
   const supabase = await createClient();
   const result = await processChat(supabase, question, _simpleLanguage, _javaneseMode);
-  return { status: result.status, answer: result.answer, piiWarning: result.containsPII };
+  return { status: result.status, answer: result.answer, piiWarning: result.containsPII, diagnostic: result.diagnostic };
 }
 
 // Export modul chat baru
