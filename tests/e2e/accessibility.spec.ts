@@ -1,45 +1,71 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test.describe('Aksesibilitas', () => {
+const viewports = [
+  { name: '360x640', width: 360, height: 640 },
+  { name: '390x844', width: 390, height: 844 },
+  { name: '768x1024', width: 768, height: 1024 },
+  { name: '1280x800', width: 1280, height: 800 },
+  { name: '1440x900', width: 1440, height: 900 },
+] as const;
+
+async function expectNoHorizontalOverflow(page: Page) {
+  const metrics = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  // +1 untuk pembulatan sub-piksel pada browser.
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth + 1);
+}
+
+async function expectAxeClean(page: Page) {
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+}
+
+test.describe('Aksesibilitas dan responsivitas', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('aruna-consent-acknowledged', 'true');
     });
   });
 
-  test('homepage tanpa violation axe', async ({ page }) => {
-    await page.goto('/');
-    const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations).toEqual([]);
-  });
+  for (const viewport of viewports) {
+    test(`${viewport.name}: beranda dan chat reflow, bisa diklik, tanpa violation axe`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
 
-  test('halaman chat tanpa violation axe', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await expectAxeClean(page);
+
+      const callToAction = page.getByRole('link', { name: /Klarifikasi Isu Beredar/ });
+      await expect(callToAction).toBeVisible();
+      await callToAction.click();
+      await expect(page).toHaveURL(/\/cek-hoaks/);
+      await expectNoHorizontalOverflow(page);
+
       await page.goto('/chat');
-      // Tunggu sampai halaman selesai render (main landmark hadir)
       await page.waitForSelector('#konten');
-      await page.waitForSelector('h2:has-text("Asisten AI Layanan Kependudukan")');
-      const results = await new AxeBuilder({ page }).analyze();
-      expect(results.violations).toEqual([]);
+      await expect(page.getByRole('heading', { name: /Asisten AI Layanan Kependudukan/ })).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await expectAxeClean(page);
     });
+  }
 
   test('navigasi keyboard: skip link dan nav', async ({ page }) => {
-      await page.goto('/');
-    
-      // Tab pertama ke skip link
-      await page.keyboard.press('Tab');
-      const skipLink = page.locator('a:focus').first();
-      await expect(skipLink).toHaveText(/Lewati ke konten utama/);
-    
-    // Tab beberapa kali untuk sampai nav
+    await page.goto('/');
+
+    await page.keyboard.press('Tab');
+    const skipLink = page.locator('a:focus').first();
+    await expect(skipLink).toHaveText(/Lewati ke konten utama/);
+
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
-    
-    // Link nav harus bisa difokus dan diklik dengan Enter
+
     const focused = page.locator(':focus');
     await expect(focused).toBeVisible();
-    
-    // Enter untuk navigasi
+
     const href = await focused.getAttribute('href');
     if (href) {
       await page.keyboard.press('Enter');
@@ -47,56 +73,54 @@ test.describe('Aksesibilitas', () => {
     }
   });
 
-  test.skip('mobile 360px: tidak ada scroll horizontal - butuh perbaikan layout mobile', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 640 });
+  test('fokus visible untuk keyboard user', async ({ page }) => {
     await page.goto('/');
-    
-    const scrollWidth = await page.evaluate(() => document.body.scrollWidth);
-    const clientWidth = await page.evaluate(() => document.body.clientWidth);
-    
-    // Tidak ada overflow horizontal
-    expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 1); // +1 untuk rounding
-  });
 
-  test.skip('mobile 360px: touch target minimal 44px - butuh perbaikan mobile nav', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 640 });
-    await page.goto('/');
-    
-    // Tombol utama harus >= 44px tinggi (WCAG 2.2 AA)
-    const primaryBtn = page.getByRole('link', { name: /Tanya asisten/ }).first();
-    const box = await primaryBtn.boundingBox();
-    
-    expect(box).not.toBeNull();
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-    expect(box!.width).toBeGreaterThanOrEqual(44);
-  });
-
-  test.skip('fokus visible untuk keyboard user - butuh perbaikan focus ring', async ({ page }) => {
-      await page.goto('/');
-    
-      // Tab dan pastikan ada outline/ring visible
-      await page.keyboard.press('Tab');
-      await page.keyboard.press('Tab');
-    
-      const focused = page.locator(':focus').first();
-      const outlineStyle = await focused.evaluate((el) => {
-        const style = window.getComputedStyle(el);
-        // Tailwind focus:ring atau focus:outline
-        return {
-          outline: style.outline,
-          outlineWidth: style.outlineWidth,
-          boxShadow: style.boxShadow,
-        };
-      });
-    
-      // Harus ada indikasi visual (outline atau box-shadow)
-      const hasVisibleFocus = 
-        (outlineStyle.outline && outlineStyle.outline !== 'none') ||
-        (outlineStyle.outlineWidth && parseFloat(outlineStyle.outlineWidth) > 0) ||
-        (outlineStyle.boxShadow && outlineStyle.boxShadow !== 'none');
-    
-      expect(hasVisibleFocus).toBe(true);
+    await page.keyboard.press('Tab');
+    const focused = page.locator(':focus').first();
+    const focusStyle = await focused.evaluate((element) => {
+      const style = window.getComputedStyle(element);
+      return {
+        outlineStyle: style.outlineStyle,
+        outlineWidth: style.outlineWidth,
+        boxShadow: style.boxShadow,
+      };
     });
-});
 
-// ponytail: Lighthouse audit via playwright-lighthouse atau manual di CI
+    const hasVisibleFocus =
+      (focusStyle.outlineStyle !== 'none' && parseFloat(focusStyle.outlineWidth) > 0) ||
+      (focusStyle.boxShadow !== 'none' && focusStyle.boxShadow.length > 0);
+
+    expect(hasVisibleFocus).toBe(true);
+  });
+
+  test('mobile 360px: hamburger berlabel, berukuran sentuh, dan merespons Esc', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto('/');
+
+    const menuButton = page.getByRole('button', { name: 'Buka menu navigasi' });
+    await expect(menuButton).toBeVisible();
+    const box = await menuButton.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+
+    await menuButton.click();
+    await expect(page.getByRole('dialog', { name: 'Menu navigasi' })).toBeVisible();
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Menu navigasi' })).toBeHidden();
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('mobile 390px: tidak ada scroll horizontal pada halaman publik utama', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    for (const path of ['/', '/privasi', '/konten', '/cek-hoaks', '/cek-kebutuhan', '/kuis']) {
+      await page.goto(path);
+      await expectNoHorizontalOverflow(page);
+    }
+  });
+});

@@ -37,7 +37,7 @@ export function SiteHeader({ adminRole, userEmail = null, isLoggedIn = false }: 
                 key={item.href}
                 href={item.href}
                 aria-current={pathname === item.href ? 'page' : undefined}
-                className={`inline-flex min-h-touch items-center rounded-md px-space-sm text-body-md no-underline ${
+                className={`inline-flex min-h-touch items-center rounded-md px-space-xs text-body-md no-underline ${
                   pathname === item.href
                     ? 'bg-primary-fixed text-on-primary-fixed-variant'
                     : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
@@ -53,7 +53,7 @@ export function SiteHeader({ adminRole, userEmail = null, isLoggedIn = false }: 
                     key={item.href}
                     href={item.href}
                     aria-current={pathname === item.href ? 'page' : undefined}
-                    className={`inline-flex min-h-touch items-center rounded-md px-space-sm text-body-md no-underline ${
+                    className={`inline-flex min-h-touch items-center rounded-md px-space-xs text-body-md no-underline ${
                       pathname === item.href
                         ? 'bg-primary-fixed text-on-primary-fixed-variant'
                         : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
