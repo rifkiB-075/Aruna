@@ -6,14 +6,16 @@ import { usePathname } from 'next/navigation';
 import { ChevronDown, Landmark, Plus, ShieldCheck, X } from 'lucide-react';
 import { AuthButton } from '@/components/features/AuthButton';
 import { LanguageToggle } from '@/components/features/LanguageToggle';
-import { primaryNav, serviceNav, visibleAdminNav } from '@/components/features/navigation';
+import { headerNav, serviceNav } from '@/components/features/navigation';
+import { id } from '@/lib/i18n';
+import type { AdminRole } from '@/types';
 
 interface NavDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   isLoggedIn: boolean;
   email: string | null;
-  adminRole?: string;
+  adminRole?: AdminRole | null;
 }
 
 export function NavDrawer({ isOpen, onClose, isLoggedIn, email, adminRole }: NavDrawerProps) {
@@ -22,7 +24,6 @@ export function NavDrawer({ isOpen, onClose, isLoggedIn, email, adminRole }: Nav
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
-  const adminItems = visibleAdminNav(adminRole);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -79,7 +80,7 @@ export function NavDrawer({ isOpen, onClose, isLoggedIn, email, adminRole }: Nav
         className="fixed left-0 top-0 z-50 flex h-dvh w-[min(280px,calc(100vw-2rem))] flex-col border-r border-outline-variant bg-surface shadow-card md:hidden"
         role="dialog"
         aria-modal="true"
-        aria-label="Menu navigasi"
+        aria-label={id.nav.navigationMenu}
       >
         <div className="flex items-center justify-between gap-space-sm border-b border-outline-variant px-space-md py-space-md">
           <Link
@@ -92,14 +93,14 @@ export function NavDrawer({ isOpen, onClose, isLoggedIn, email, adminRole }: Nav
             </span>
             <span className="flex min-w-0 flex-col overflow-hidden">
               <span className="truncate text-h3 font-semibold text-on-surface">Aruna</span>
-              <span className="truncate text-body-md text-on-surface-variant">Portal Edukasi Disdukcapil</span>
+              <span className="truncate text-body-md text-on-surface-variant">{id.nav.brandSubtitle}</span>
             </span>
           </Link>
           <button
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Tutup menu"
+            aria-label={id.nav.closeNavigation}
             className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -113,13 +114,13 @@ export function NavDrawer({ isOpen, onClose, isLoggedIn, email, adminRole }: Nav
             className="flex min-h-touch w-full items-center justify-center gap-space-sm rounded-xl bg-primary px-space-md py-space-sm text-label-md text-on-primary no-underline hover:bg-primary-hover"
           >
             <Plus className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>Obrolan baru</span>
+            <span>{id.nav.newChat}</span>
           </Link>
         </div>
 
-        <nav aria-label="Navigasi utama" className="flex-1 overflow-y-auto px-space-sm py-space-md">
+        <nav aria-label={id.nav.mainNavigation} className="flex-1 overflow-y-auto px-space-sm py-space-md">
           <ul className="flex flex-col gap-space-xs">
-            {primaryNav.map((item) => {
+            {headerNav.map((item) => {
               const isActive = pathname === item.href;
               return (
                 <li key={item.href}>
@@ -129,7 +130,7 @@ export function NavDrawer({ isOpen, onClose, isLoggedIn, email, adminRole }: Nav
                     aria-current={isActive ? 'page' : undefined}
                     className={`flex min-h-touch items-center gap-space-md rounded-xl px-space-md py-space-sm text-body-md no-underline ${
                       isActive
-                        ? 'bg-primary-fixed text-on-primary-fixed-variant'
+                        ? 'bg-primary-fixed font-semibold text-on-primary-fixed-variant underline decoration-2 underline-offset-4'
                         : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
                     }`}
                   >
@@ -166,42 +167,18 @@ export function NavDrawer({ isOpen, onClose, isLoggedIn, email, adminRole }: Nav
                 </ul>
               </details>
             </li>
-            {adminItems.length > 0 && (
-              <>
-                <li className="px-space-md pt-space-md text-label-md font-semibold uppercase text-on-surface-variant">
-                  Admin
-                </li>
-                {adminItems.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={onClose}
-                      aria-current={pathname === item.href ? 'page' : undefined}
-                      className={`flex min-h-touch items-center gap-space-md rounded-xl px-space-md py-space-sm text-body-md no-underline ${
-                        pathname === item.href
-                          ? 'bg-primary-fixed text-on-primary-fixed-variant'
-                          : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
-                      }`}
-                    >
-                      <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{item.label}</span>
-                    </Link>
-                  </li>
-                ))}
-              </>
-            )}
           </ul>
         </nav>
 
         <div className="flex items-center gap-space-sm border-t border-outline-variant px-space-md py-space-md">
           <LanguageToggle />
           <div className="min-w-0 flex-1">
-            <AuthButton isLoggedIn={isLoggedIn} email={email} />
+            <AuthButton isLoggedIn={isLoggedIn} email={email} adminRole={adminRole} />
           </div>
         </div>
         <div className="border-t border-outline-variant px-space-md py-space-sm">
           <p className="text-body-md text-on-surface-variant">
-            v0.1.0 • <Link href="/privasi" onClick={onClose} className="text-primary">Privasi</Link>
+            v0.1.0 • <Link href="/privasi" onClick={onClose} className="text-primary">{id.nav.privacy}</Link>
           </p>
         </div>
       </aside>

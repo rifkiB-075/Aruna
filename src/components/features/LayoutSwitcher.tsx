@@ -2,10 +2,12 @@
 
 import { SiteFooter } from '@/components/features/SiteFooter';
 import { SiteHeader } from '@/components/features/SiteHeader';
+import { id } from '@/lib/i18n';
+import type { AdminRole } from '@/types';
 
 interface LayoutSwitcherProps {
   children: React.ReactNode;
-  adminRole?: string;
+  adminRole?: AdminRole | null;
   userEmail?: string | null;
   isLoggedIn?: boolean;
 }
@@ -26,7 +28,7 @@ export function LayoutSwitcher({
         href="#konten"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:bg-surface focus:p-3"
       >
-        Lewati ke konten utama
+        {id.nav.skipToContent}
       </a>
       <SiteHeader adminRole={adminRole} userEmail={userEmail} isLoggedIn={isLoggedIn} />
       <main id="konten" className="flex-1">
