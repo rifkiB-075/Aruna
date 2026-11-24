@@ -33,10 +33,10 @@ export function OfficialLink({ href, label = "Kunjungi Kanal Resmi" }: OfficialL
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 hover:underline"
+      className="inline-flex min-h-touch items-center gap-space-xs rounded-md text-body-md text-primary hover:underline focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
     >
       {label}
-      <ExternalLink className="h-4 w-4" />
+      <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
     </a>
   );
 }

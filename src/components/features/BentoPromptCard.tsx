@@ -75,7 +75,7 @@ export function BentoPromptCard({
         {/* Header with badge & arrow */}
         <div className="flex items-center justify-between gap-space-sm mb-space-sm">
           {badge && (
-            <span className="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-md bg-secondary-fixed text-on-secondary-fixed text-label-sm font-semibold">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary-fixed px-space-sm py-1 text-label-md font-semibold text-on-secondary-fixed">
               {BadgeIcon && <BadgeIcon className="w-4 h-4" />}
               {badge.label}
             </span>
@@ -106,7 +106,7 @@ export function BentoPromptCard({
       </div>
 
       {/* CTA footer */}
-      <div className="mt-space-md pt-space-xs flex items-center gap-space-xs text-primary text-label-sm">
+      <div className="mt-space-md flex items-center gap-space-xs pt-space-xs text-label-md text-primary">
         <span>{ctaLabel}</span>
         {variant === 'link' ? <ExternalLink className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
       </div>

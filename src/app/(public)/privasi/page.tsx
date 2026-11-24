@@ -7,12 +7,12 @@ export const metadata: Metadata = {
 
 export default function PrivasiPage() {
   return (
-    <main className="container max-w-4xl py-8 px-4">
+    <div className="mx-auto max-w-4xl px-gutter-mobile py-space-xl sm:px-gutter">
       <h1 className="text-3xl font-bold mb-6">Kebijakan Privasi</h1>
       
       <div className="prose prose-slate max-w-none space-y-6">
         <section>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-body-md text-on-surface-variant">
             Terakhir diperbarui: 31 Oktober 2026
           </p>
           <p className="mt-4">
@@ -59,7 +59,7 @@ export default function PrivasiPage() {
             </li>
           </ul>
 
-          <p className="mt-4 text-sm text-muted-foreground">
+          <p className="mt-4 text-body-md text-on-surface-variant">
             <strong>Kami tidak pernah meminta:</strong> NIK, nomor KK, kata sandi Sidnok/IKD, 
             OTP, PIN, atau dokumen kependudukan Anda. Portal Aruna hanya memberikan informasi; 
             pengurusan dokumen dilakukan di Sidnok atau kantor Disdukcapil.
@@ -183,7 +183,7 @@ export default function PrivasiPage() {
           <ul className="list-none space-y-2">
             <li>
               <strong>Email:</strong>{' '}
-              <a href="mailto:disdukcapil@semarangkota.go.id" className="text-primary hover:underline">
+              <a href="mailto:disdukcapil@semarangkota.go.id" className="inline-flex min-h-touch items-center break-all text-primary hover:underline">
                 disdukcapil@semarangkota.go.id
               </a>
             </li>
@@ -195,13 +195,13 @@ export default function PrivasiPage() {
               <strong>Telepon:</strong> (024) 3515015
             </li>
           </ul>
-          <p className="mt-4 text-sm text-muted-foreground">
+          <p className="mt-4 text-body-md text-on-surface-variant">
             Petugas Pelindungan Data Pribadi: [Akan diumumkan setelah penunjukan resmi]
           </p>
         </section>
 
-        <section className="mt-8 p-4 bg-muted rounded-lg">
-          <p className="text-sm">
+        <section className="mt-8 rounded-lg bg-surface-container p-4">
+          <p className="text-body-md text-on-surface-variant">
             <strong>Catatan Penting:</strong> Portal Aruna hanya memberikan informasi dan edukasi. 
             Pengurusan dokumen kependudukan (KTP, KK, akta, dll.) dilakukan di layanan online Sidnok 
             atau datang ke kantor Disdukcapil. Kami tidak pernah meminta NIK, kata sandi, OTP, atau 
@@ -209,6 +209,6 @@ export default function PrivasiPage() {
           </p>
         </section>
       </div>
-    </main>
+    </div>
   );
 }

@@ -209,13 +209,13 @@ export default function KuisPage() {
   if (filteredQuestions.length === 0) {
     return (
       <div className="min-h-screen bg-page-bg">
-        <main className="mx-auto max-w-2xl px-gutter py-space-xl lg:px-space-xl text-center">
+        <div className="mx-auto max-w-2xl px-gutter py-space-xl lg:px-space-xl text-center">
           <Shield className="w-16 h-16 mx-auto text-on-surface-variant/50 mb-space-md" aria-hidden />
           <h1 className="text-h1 font-bold text-on-surface">Tidak ada soal untuk kategori ini</h1>
           <p className="text-body-md text-on-surface-variant mt-space-sm">
             Pilih kategori &quot;Semua&quot; atau kategori lain yang tersedia.
           </p>
-        </main>
+        </div>
       </div>
     );
   }
@@ -226,7 +226,7 @@ export default function KuisPage() {
 
     return (
       <div className="min-h-screen bg-page-bg">
-        <main className="mx-auto max-w-2xl px-gutter py-space-xl lg:px-space-xl">
+        <div className="mx-auto max-w-2xl px-gutter py-space-xl lg:px-space-xl">
           <ScopeNotice variant="info" title="Hasil Kuis Adminduk" className="mb-space-lg">
             Kuis ini bersifat edukasi &amp; tidak menyimpan identitas Anda. Hasil hanya ditampilkan di sesi ini.
           </ScopeNotice>
@@ -265,14 +265,14 @@ export default function KuisPage() {
           </div>
 
           <PiiWarning className="mt-space-xl" message="Kuis ini tidak menyimpan data pribadi Anda. Hasil hanya bersifat sementara di sesi browser." />
-        </main>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-page-bg">
-      <main className="mx-auto max-w-2xl px-gutter py-space-xl lg:px-space-xl">
+      <div className="mx-auto max-w-2xl px-gutter py-space-xl lg:px-space-xl">
         {/* Header */}
         <div className="flex items-center justify-between mb-space-lg">
           <div>
@@ -296,7 +296,7 @@ export default function KuisPage() {
 
         {/* Category Filter */}
         <div className="bg-surface rounded-2xl border border-neutral-border p-space-md shadow-card mb-space-lg">
-          <span id="kategori-filter-label" className="block text-label-sm font-medium text-on-surface mb-space-sm">
+          <span id="kategori-filter-label" className="mb-space-sm block text-label-md font-medium text-on-surface">
             Filter Kategori:
           </span>
           <div className="flex flex-wrap gap-space-sm" role="group" aria-labelledby="kategori-filter-label">
@@ -304,7 +304,7 @@ export default function KuisPage() {
               <button
                 key={kat}
                 onClick={() => { setSelectedKategori(kat); setCurrentIndex(0); setSelectedAnswer(null); setShowExplanation(false); setScore(0); setShowResult(false); }}
-                className={`px-space-md py-space-sm rounded-xl font-label-sm text-label-sm transition-colors whitespace-nowrap ${
+                className={`inline-flex min-h-touch items-center justify-center rounded-xl px-space-md py-space-sm text-label-md transition-colors ${
                   selectedKategori === kat
                     ? 'bg-primary text-on-primary shadow-card'
                     : 'bg-surface-container text-on-surface hover:bg-surface-container-high'
@@ -339,7 +339,7 @@ export default function KuisPage() {
         {current && (
           <div className="bg-surface rounded-2xl border border-neutral-border shadow-card overflow-hidden mb-space-lg">
             <div className="px-space-lg py-space-md bg-surface-container border-b border-neutral-border">
-              <span className="px-space-sm py-space-xs rounded-full bg-primary-fixed/50 text-primary-fixed-dim text-label-sm font-medium">
+              <span className="px-space-sm py-space-xs rounded-full bg-primary-fixed/50 text-primary-fixed-dim text-label-md font-medium">
                 {current.kategori}
               </span>
             </div>
@@ -397,7 +397,7 @@ export default function KuisPage() {
                 <div className="mt-space-lg p-space-md rounded-xl bg-primary/5 border border-primary/20">
                   <div className="flex items-start gap-space-sm">
                     <AlertCircle className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" aria-hidden />
-                    <div>
+                    <div className="min-w-0 break-words">
                       <p className="font-semibold text-on-surface">
                         {selectedAnswer === current.kunci ? '✓ Benar!' : '✗ Jawaban yang benar: ' + current.kunci}
                       </p>
@@ -429,7 +429,7 @@ export default function KuisPage() {
             Skor sementara: <span className="font-semibold text-on-surface">{score}</span>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

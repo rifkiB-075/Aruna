@@ -116,7 +116,7 @@ export default function CekHoaksPage() {
 
   return (
     <div className="min-h-screen bg-page-bg">
-      <main className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
+      <div className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
         {/* Header */}
         <div className="mb-space-xl">
           <h1 className="text-headline-display font-bold text-on-surface">Cek Hoaks</h1>
@@ -151,7 +151,7 @@ export default function CekHoaksPage() {
               <button
                 key={kat}
                 onClick={() => { setSelectedKategori(kat); setExpandedId(null); }}
-                className={`px-space-md py-space-sm rounded-xl font-label-sm text-label-sm transition-colors whitespace-nowrap ${
+                className={`inline-flex min-h-touch items-center justify-center rounded-xl px-space-md py-space-sm text-label-md transition-colors ${
                   selectedKategori === kat
                     ? 'bg-primary text-on-primary shadow-card'
                     : 'bg-surface-container text-on-surface hover:bg-surface-container-high'
@@ -187,10 +187,10 @@ export default function CekHoaksPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-space-sm mb-space-xs">
-                        <span className="px-space-sm py-space-xs rounded-full bg-primary-fixed/50 text-primary-fixed-dim text-label-sm font-medium">
+                        <span className="px-space-sm py-space-xs rounded-full bg-primary-fixed/50 text-primary-fixed-dim text-label-md font-medium">
                           {item.kategori}
                         </span>
-                        <span className={`px-space-sm py-space-xs rounded-full text-label-sm font-medium ${getStatusColor(item.status)}`}>
+                        <span className={`px-space-sm py-space-xs rounded-full text-label-md font-medium ${getStatusColor(item.status)}`}>
                           {item.status}
                         </span>
                       </div>
@@ -198,7 +198,7 @@ export default function CekHoaksPage() {
                     </div>
                     <button
                       onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}
-                      className="flex-shrink-0 p-2 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant"
+                      className="flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
                       aria-expanded={expandedId === item.id}
                       aria-controls={`hoaks-detail-${item.id}`}
                     >
@@ -210,7 +210,7 @@ export default function CekHoaksPage() {
                 {/* Expanded Detail */}
                 <div
                   id={`hoaks-detail-${item.id}`}
-                  className={`border-t border-neutral-border bg-surface-container/50 overflow-hidden transition-all duration-300 ${expandedId === item.id ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}
+                  className={`border-t border-neutral-border bg-surface-container/50 overflow-hidden transition-all duration-300 ${expandedId === item.id ? 'max-h-[32rem] overflow-y-auto opacity-100' : 'max-h-0 opacity-0'}`}
                   role="region"
                   aria-label={`Detail ${item.judul}`}
                 >
@@ -231,7 +231,7 @@ export default function CekHoaksPage() {
                     </div>
                     <div className="flex flex-wrap gap-space-sm">
                       {item.tags.map((tag) => (
-                        <span key={tag} className="px-space-sm py-space-xs rounded-full bg-primary-fixed/30 text-primary-fixed-dim text-label-sm">
+                        <span key={tag} className="px-space-sm py-space-xs rounded-full bg-primary-fixed/30 text-primary-fixed-dim text-label-md">
                           {tag}
                         </span>
                       ))}
@@ -252,7 +252,7 @@ export default function CekHoaksPage() {
           </p>
           <NewChatButton className="mt-space-lg" />
         </div>
-      </main>
+      </div>
     </div>
   );
 }

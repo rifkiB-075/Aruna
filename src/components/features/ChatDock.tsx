@@ -20,17 +20,17 @@ export function ChatDock() {
     <div className="w-full bg-surface border-t border-outline px-space-md py-space-md">
       <div className="max-w-4xl mx-auto flex flex-col gap-space-sm">
         {!hasConsent && (
-          <div className="flex items-center gap-space-xs px-space-sm py-2 rounded-lg bg-warning-container border border-warning-700/20">
-            <ShieldAlert className="w-[18px] h-[18px] text-warning-800 shrink-0" />
-            <span className="text-label-sm text-on-surface">
-              <span className="font-semibold text-warning-800">Perhatian:</span> Setujui pemberitahuan privasi di bawah.
+          <div className="flex items-center gap-space-xs rounded-lg border border-secondary-fixed-dim bg-secondary-fixed px-space-sm py-2">
+            <ShieldAlert className="h-[18px] w-[18px] shrink-0 text-secondary" aria-hidden="true" />
+            <span className="text-body-md text-on-secondary-fixed-variant">
+              <span className="font-semibold">Perhatian:</span> Setujui pemberitahuan privasi di bawah.
             </span>
           </div>
         )}
-        <div className="flex items-center gap-space-xs px-space-sm py-2 rounded-lg bg-error-container border border-danger-700/20">
-          <ShieldAlert className="w-[18px] h-[18px] text-danger-700 shrink-0" />
-          <span className="text-label-sm text-on-surface">
-            <span className="font-semibold text-danger-700">Keamanan:</span> Jangan tulis NIK, nomor KK, alamat lengkap.
+        <div className="flex items-center gap-space-xs rounded-lg border border-error-container bg-error-container px-space-sm py-2">
+          <ShieldAlert className="h-[18px] w-[18px] shrink-0 text-error" aria-hidden="true" />
+          <span className="text-body-md text-on-error-container">
+            <span className="font-semibold">Keamanan:</span> Jangan tulis NIK, nomor KK, alamat lengkap.
           </span>
         </div>
         <form onSubmit={handleSubmit} className="relative flex bg-surface rounded-xl border border-outline focus-within:ring-2 focus-within:ring-primary p-space-sm">
@@ -50,9 +50,10 @@ export function ChatDock() {
           <button
             type="submit"
             disabled={!input.trim() || !hasConsent}
-            className="ml-space-sm self-end inline-flex items-center gap-space-xs px-space-md py-space-xs bg-primary text-on-primary rounded-lg hover:bg-primary/90 disabled:bg-surface-container-high disabled:text-on-surface-variant transition-colors"
+            aria-label="Kirim pertanyaan"
+            className="ml-space-sm inline-flex min-h-touch min-w-touch items-center justify-center gap-space-xs self-end rounded-lg bg-primary px-space-md py-space-xs text-on-primary transition-colors hover:bg-primary/90 disabled:bg-surface-container-high disabled:text-on-surface-variant"
           >
-            <Send className="w-5 h-5" />
+            <Send className="h-5 w-5" aria-hidden="true" />
             <span className="hidden sm:inline">Kirim</span>
           </button>
         </form>

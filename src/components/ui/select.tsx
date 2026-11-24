@@ -8,6 +8,8 @@ interface SelectContextValue {
   onValueChange: (value: string) => void;
   open: boolean;
   setOpen: (open: boolean) => void;
+  listId: string;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
 }
 
 const SelectContext = React.createContext<SelectContextValue | undefined>(undefined);
@@ -20,31 +22,45 @@ interface SelectProps {
 
 export function Select({ value, onValueChange, children }: SelectProps) {
   const [open, setOpen] = React.useState(false);
+  const listId = React.useId();
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
 
   return (
-    <SelectContext.Provider value={{ value, onValueChange, open, setOpen }}>
+    <SelectContext.Provider value={{ value, onValueChange, open, setOpen, listId, triggerRef }}>
       <div className="relative">{children}</div>
     </SelectContext.Provider>
   );
 }
 
-interface SelectTriggerProps extends React.HTMLAttributes<HTMLDivElement> {}
+interface SelectTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {}
 
 export function SelectTrigger({ className, children, ...props }: SelectTriggerProps) {
   const context = React.useContext(SelectContext);
   if (!context) throw new Error("SelectTrigger must be used within Select");
 
   return (
-    <div
-      className={cn(
-        "w-full rounded-md border border-neutral-border bg-surface px-3 py-2 text-body text-on-surface focus-within:ring-2 focus-within:ring-primary-700 cursor-pointer",
-        className
-      )}
+    <button
+      ref={context.triggerRef}
+      type="button"
+      role="combobox"
+      aria-haspopup="listbox"
+      aria-expanded={context.open}
+      aria-controls={context.listId}
       onClick={() => context.setOpen(!context.open)}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          context.setOpen(true);
+        }
+      }}
+      className={cn(
+        "flex min-h-touch w-full items-center justify-between rounded-md border border-neutral-border bg-surface px-space-md py-space-sm text-left text-body-md text-on-surface focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary",
+        className,
+      )}
       {...props}
     >
       {children}
-    </div>
+    </button>
   );
 }
 
@@ -58,7 +74,7 @@ export function SelectValue({ className, placeholder, ...props }: SelectValuePro
 
   return (
     <span
-      className={cn("text-body", context.value ? "text-on-surface" : "text-on-surface-variant", className)}
+      className={cn("min-w-0 truncate text-body-md", context.value ? "text-on-surface" : "text-on-surface-variant", className)}
       {...props}
     >
       {context.value || placeholder}
@@ -71,17 +87,40 @@ interface SelectContentProps extends React.HTMLAttributes<HTMLDivElement> {}
 export function SelectContent({ className, children, ...props }: SelectContentProps) {
   const context = React.useContext(SelectContext);
   if (!context) throw new Error("SelectContent must be used within Select");
+  const { open, setOpen, triggerRef } = context;
+
+  React.useEffect(() => {
+    if (!open) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, setOpen, triggerRef]);
 
   if (!context.open) return null;
 
   return (
     <>
-      <div className="fixed inset-0 z-40" onClick={() => context.setOpen(false)} />
+      <div className="fixed inset-0 z-[60]" onClick={() => context.setOpen(false)} aria-hidden="true" />
       <div
+        id={context.listId}
+        role="listbox"
+        tabIndex={0}
         className={cn(
-          "absolute top-full left-0 z-50 w-full mt-1 rounded-md border border-neutral-border bg-surface shadow-lg max-h-60 overflow-auto",
-          className
+          "absolute left-0 top-full z-[70] mt-1 max-h-60 w-full min-w-[min(16rem,100%)] overflow-y-auto rounded-md border border-neutral-border bg-surface p-space-xs shadow-modal",
+          className,
         )}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          event.preventDefault();
+          const options = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]'));
+          const index = options.indexOf(document.activeElement as HTMLButtonElement);
+          const next = event.key === "ArrowDown" ? index + 1 : index - 1;
+          options[(next + options.length) % options.length]?.focus();
+        }}
         {...props}
       >
         {children}
@@ -90,7 +129,7 @@ export function SelectContent({ className, children, ...props }: SelectContentPr
   );
 }
 
-interface SelectItemProps extends React.HTMLAttributes<HTMLDivElement> {
+interface SelectItemProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "value"> {
   value: string;
 }
 
@@ -99,19 +138,23 @@ export function SelectItem({ className, value, children, ...props }: SelectItemP
   if (!context) throw new Error("SelectItem must be used within Select");
 
   return (
-    <div
+    <button
+      type="button"
+      role="option"
+      aria-selected={context.value === value}
       className={cn(
-        "px-3 py-2 text-body hover:bg-primary-100 cursor-pointer",
-        context.value === value && "bg-primary-50",
-        className
+        "min-h-touch w-full rounded-md px-space-md py-space-sm text-left text-body-md text-on-surface hover:bg-surface-container focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary",
+        context.value === value && "bg-primary-fixed text-on-primary-fixed-variant",
+        className,
       )}
       onClick={() => {
         context.onValueChange(value);
         context.setOpen(false);
+        context.triggerRef.current?.focus();
       }}
       {...props}
     >
       {children}
-    </div>
+    </button>
   );
 }

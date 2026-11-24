@@ -68,12 +68,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md space-y-6">
+    <div className="mx-auto max-w-md space-y-space-lg px-gutter-mobile py-space-xl sm:px-gutter">
       <div className="space-y-2 text-center">
         <h1 className="text-h1 font-bold">
           {isSignup ? "Buat Akun" : "Masuk"}
         </h1>
-        <p className="text-body text-neutral-700">
+        <p className="text-body-md text-neutral-700">
           {isSignup
             ? "Daftar untuk kuota chat lebih banyak dan riwayat lintas perangkat"
             : "Masuk ke akun Anda"}
@@ -81,20 +81,20 @@ export default function LoginPage() {
       </div>
 
       {error && (
-        <div className="rounded-md border border-danger-700 bg-danger-700/10 p-3 text-body text-danger-700">
+        <div className="rounded-md border border-danger bg-error-container p-3 text-body-md text-on-error-container">
           {error}
         </div>
       )}
 
       {message && (
-        <div className="rounded-md border border-success-700 bg-success-700/10 p-3 text-body text-success-700">
+        <div className="rounded-md border border-success bg-surface-container p-3 text-body-md text-success">
           {message}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="email" className="block text-body font-medium">
+          <label htmlFor="email" className="block text-body-md font-medium">
             Email
           </label>
           <input
@@ -103,13 +103,13 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="mt-1 w-full rounded-md border border-neutral-200 px-3 py-2 text-body"
+            className="mt-1 min-h-touch w-full rounded-md border border-neutral-border px-space-md py-space-sm text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
             disabled={loading}
           />
         </div>
 
         <div>
-          <label htmlFor="password" className="block text-body font-medium">
+          <label htmlFor="password" className="block text-body-md font-medium">
             Password {isSignup && "(minimal 8 karakter)"}
           </label>
           <input
@@ -119,7 +119,7 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             required
             minLength={8}
-            className="mt-1 w-full rounded-md border border-neutral-200 px-3 py-2 text-body"
+            className="mt-1 min-h-touch w-full rounded-md border border-neutral-border px-space-md py-space-sm text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
             disabled={loading}
           />
         </div>
@@ -137,7 +137,7 @@ export default function LoginPage() {
         <div className="absolute inset-0 flex items-center">
           <div className="w-full border-t border-neutral-200"></div>
         </div>
-        <div className="relative flex justify-center text-sm">
+        <div className="relative flex justify-center text-body-md">
           <span className="bg-surface px-2 text-neutral-700">Atau</span>
         </div>
       </div>
@@ -168,20 +168,20 @@ export default function LoginPage() {
         Lanjutkan dengan Google
       </button>
 
-      <p className="text-center text-body text-neutral-700">
+      <p className="text-center text-body-md text-neutral-700">
         {isSignup ? "Sudah punya akun?" : "Belum punya akun?"}{" "}
         <button
           onClick={() => setIsSignup(!isSignup)}
-          className="font-semibold text-primary-700 hover:underline"
+          className="inline-flex min-h-touch items-center font-semibold text-primary hover:underline"
           disabled={loading}
         >
           {isSignup ? "Masuk" : "Daftar"}
         </button>
       </p>
 
-      <p className="text-center text-sm text-neutral-700">
+      <p className="text-center text-body-md text-neutral-700">
         Dengan masuk, Anda menyetujui{" "}
-        <a href="/kebijakan-privasi" className="text-primary-700 hover:underline">
+        <a href="/privasi" className="text-primary hover:underline">
           Kebijakan Privasi
         </a>
         .

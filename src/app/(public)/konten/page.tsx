@@ -77,7 +77,7 @@ export default function KontenPage() {
 
   return (
     <div className="min-h-screen bg-page-bg">
-      <main className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
+      <div className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
         <div className="mb-space-xl">
           <h1 className="text-headline-display font-bold text-on-surface">Pusat Konten</h1>
           <p className="text-body-lg text-on-surface-variant mt-space-sm">
@@ -109,7 +109,7 @@ export default function KontenPage() {
                 <button
                   key={k}
                   onClick={() => setSelectedKind(k)}
-                  className={`px-space-md py-space-sm rounded-xl text-label-sm transition-colors whitespace-nowrap min-h-[44px] ${
+                  className={`inline-flex min-h-touch items-center justify-center rounded-xl px-space-md py-space-sm text-label-md transition-colors ${
                     selectedKind === k
                       ? 'bg-primary text-on-primary shadow-card'
                       : 'bg-surface-container text-on-surface hover:bg-surface-container-high'
@@ -121,12 +121,12 @@ export default function KontenPage() {
               ))}
             </div>
             <div className="flex items-center gap-space-sm ml-auto">
-              <label htmlFor="sort" className="text-label-sm text-on-surface-variant">Urutkan:</label>
+              <label htmlFor="sort" className="text-label-md text-on-surface-variant">Urutkan:</label>
               <select
                 id="sort"
                 value={newestFirst ? 'terbaru' : 'terlama'}
                 onChange={(e) => setNewestFirst(e.target.value === 'terbaru')}
-                className="px-space-md py-space-sm rounded-xl border border-neutral-border bg-surface text-on-surface text-label-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed min-h-[44px]"
+                className="min-h-touch rounded-xl border border-neutral-border bg-surface px-space-md py-space-sm text-label-md text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed"
               >
                 <option value="terbaru">Terbaru</option>
                 <option value="terlama">Terlama</option>
@@ -164,7 +164,7 @@ export default function KontenPage() {
               >
                 <div className="relative aspect-video bg-surface-container">
                   <div className="absolute top-space-md left-space-md">
-                    <span className={`inline-flex items-center gap-1 px-space-sm py-space-xs rounded-full text-label-sm font-medium ${kindColor[item.kind]}`}>
+                    <span className={`inline-flex items-center gap-1 rounded-full px-space-sm py-space-xs text-label-md font-medium ${kindColor[item.kind]}`}>
                       <KindIcon kind={item.kind} className="w-4 h-4" />
                       <span>{kindLabel[item.kind]}</span>
                     </span>
@@ -178,13 +178,13 @@ export default function KontenPage() {
                   <h3 className="text-label-md font-semibold text-on-surface line-clamp-2 mb-space-sm">
                     {item.title}
                   </h3>
-                  <p className="text-label-sm text-on-surface-variant line-clamp-3 mb-space-md flex-1">
+                  <p className="mb-space-md line-clamp-3 flex-1 break-words text-body-md text-on-surface-variant">
                     {item.body}
                   </p>
                   <div className="pt-space-sm border-t border-neutral-border">
                     <Link
                       href={`/konten/${item.id}`}
-                      className="flex w-full items-center justify-center gap-space-sm px-space-md py-space-sm bg-surface-container border border-neutral-border text-on-surface hover:bg-surface-container-high rounded-xl text-label-sm transition-colors min-h-[44px]"
+                      className="flex min-h-touch w-full items-center justify-center gap-space-sm rounded-xl border border-neutral-border bg-surface-container px-space-md py-space-sm text-label-md text-on-surface transition-colors hover:bg-surface-container-high"
                     >
                       <ChevronRight className="w-4 h-4" aria-hidden />
                       <span>Lihat</span>
@@ -203,7 +203,7 @@ export default function KontenPage() {
           </p>
           <NewChatButton className="mt-space-lg" />
         </div>
-      </main>
+      </div>
     </div>
   );
 }

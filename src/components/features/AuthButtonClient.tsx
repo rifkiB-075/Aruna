@@ -116,7 +116,7 @@ export function AuthButtonClient({ user }: AuthButtonClientProps) {
             role="menu"
           >
             <div className="border-b border-outline-variant p-3">
-              <p className="truncate text-label-sm text-on-surface-variant">{user.email}</p>
+              <p className="truncate text-label-md text-on-surface-variant">{user.email}</p>
             </div>
             <div className="max-h-[min(60dvh,320px)] overflow-y-auto">
               <button
@@ -129,7 +129,7 @@ export function AuthButtonClient({ user }: AuthButtonClientProps) {
                 {isLoggingOut ? 'Keluar...' : 'Keluar'}
               </button>
               {error && (
-                <div role="alert" aria-live="polite" className="px-4 py-2 text-sm text-danger-700">
+                <div role="alert" aria-live="polite" className="px-space-md py-space-sm text-body-md text-error">
                   {error}
                 </div>
               )}

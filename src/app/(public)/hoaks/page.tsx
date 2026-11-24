@@ -60,7 +60,7 @@ export default function CekHoaks() {
     <div className="w-full max-w-5xl mx-auto px-space-md lg:px-space-xl pt-space-lg pb-space-3xl">
       {/* Hero Header */}
       <div className="w-full text-center max-w-3xl mx-auto mb-space-xl">
-        <div className="inline-flex items-center gap-space-xs px-space-md py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm mb-space-md shadow-sm">
+        <div className="inline-flex items-center gap-space-xs px-space-md py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-md mb-space-md shadow-sm">
           <ShieldCheck className="w-[18px] h-[18px]" />
           <span>Klarifikasi Berita</span>
         </div>
@@ -88,7 +88,7 @@ export default function CekHoaks() {
                   maxLength={2000}
                   placeholder='Contoh: "Bikin KTP harus bayar 500 ribu" atau "Layanan KIA bisa online lewat WhatsApp"'
                 />
-                <p className="text-label-sm text-neutral-secondary mt-space-xs">
+                <p className="text-label-md text-neutral-secondary mt-space-xs">
                   {claim.length}/2000 karakter • Jangan sertakan NIK atau data pribadi
                 </p>
               </div>
@@ -102,7 +102,7 @@ export default function CekHoaks() {
               </Button>
 
               {error && (
-                <div className="flex items-center gap-space-sm text-danger-700 bg-error-container p-space-md rounded-xl">
+                <div className="flex items-center gap-space-sm text-danger bg-error-container p-space-md rounded-xl">
                   <AlertCircle className="w-5 h-5 flex-shrink-0" />
                   <p className="text-body-md">{error}</p>
                 </div>
@@ -134,18 +134,18 @@ export default function CekHoaks() {
           <div
             className={`rounded-2xl shadow-sm p-space-lg border transition-all ${
               result.result === 'sesuai'
-                ? 'border-success-700 bg-surface-container-low'
+                ? 'border-success bg-surface-container-low'
                 : result.result === 'bertentangan'
-                  ? 'border-danger-700 bg-surface-container-low'
+                  ? 'border-danger bg-surface-container-low'
                   : 'border-outline bg-surface-container-low'
             }`}
           >
             <div className="flex items-start gap-space-md">
-              {result.result === 'sesuai' && <CheckCircle2 className="w-10 h-10 text-success-700 flex-shrink-0" />}
-              {result.result === 'bertentangan' && <AlertCircle className="w-10 h-10 text-danger-700 flex-shrink-0" />}
+              {result.result === 'sesuai' && <CheckCircle2 className="w-10 h-10 text-success flex-shrink-0" />}
+              {result.result === 'bertentangan' && <AlertCircle className="w-10 h-10 text-danger flex-shrink-0" />}
               {result.result === 'tidak_pasti' && <HelpCircle className="w-10 h-10 text-neutral-secondary flex-shrink-0" />}
               
-              <div className="flex-1">
+              <div className="min-w-0 flex-1 break-words">
                 <h2 className="text-h2 font-bold text-on-surface mb-space-xs">
                   {result.result === 'sesuai' && 'Sesuai Sumber Resmi'}
                   {result.result === 'bertentangan' && 'Bertentangan dengan Sumber Resmi'}
@@ -164,7 +164,7 @@ export default function CekHoaks() {
                   {result.sources.map((src, i) => (
                     <li key={i} className="flex gap-space-sm text-body-md text-neutral-secondary">
                       <span className="text-primary flex-shrink-0">•</span>
-                      <span>{src}</span>
+                      <span className="min-w-0 break-words [overflow-wrap:anywhere]">{src}</span>
                     </li>
                   ))}
                 </ul>
@@ -180,7 +180,7 @@ export default function CekHoaks() {
                 {result.tips.map((tip, i) => (
                   <li key={i} className="flex gap-space-sm text-body-md text-on-surface">
                     <span className="text-primary flex-shrink-0">•</span>
-                    <span>{tip}</span>
+                    <span className="min-w-0 break-words">{tip}</span>
                   </li>
                 ))}
               </ul>

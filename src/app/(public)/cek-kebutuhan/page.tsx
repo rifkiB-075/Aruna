@@ -235,7 +235,7 @@ function ChoiceCard({ selected, onSelect, label, desc, icon: Icon }: ChoiceCardP
         />
       )}
       <span className="text-label-md font-semibold text-on-surface">{label}</span>
-      {desc && <span className="mt-space-xs flex-1 text-label-sm text-on-surface-variant">{desc}</span>}
+      {desc && <span className={`mt-space-xs flex-1 text-body-md text-on-surface-variant ${selected ? 'pr-space-lg' : ''}`}>{desc}</span>}
       {selected && <Check aria-hidden="true" className="absolute right-3 top-3 h-5 w-5 text-primary" />}
     </button>
   );
@@ -298,9 +298,9 @@ export default function CekKebutuhankuPage() {
 
   return (
     <div className="min-h-screen bg-page-bg">
-      <main className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
+      <div className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
         <header className="mb-space-xl">
-          <h1 className="text-headline-display font-bold text-on-surface">Cek Kebutuhanku</h1>
+          <h1 className="text-headline-display-mobile font-bold text-on-surface md:text-headline-display">Cek Kebutuhanku</h1>
           <p className="mt-space-sm text-body-lg text-on-surface-variant">
             Temukan syarat, biaya, dan waktu layanan kependudukan sesuai kebutuhan Anda.
           </p>
@@ -325,7 +325,7 @@ export default function CekKebutuhankuPage() {
           >
             <div className="h-full bg-primary transition-all duration-300" style={{ width: `${progress}%` }} />
           </div>
-          <ol className="mt-space-sm grid grid-cols-5 gap-space-xs text-center text-label-sm">
+          <ol className="mt-space-sm grid grid-cols-3 gap-space-xs text-center text-label-md sm:grid-cols-5">
             {STEP_LABELS.map((label, i) => {
               const stepNumber = i + 1;
               const isDone = stepNumber < currentStep;
@@ -336,7 +336,7 @@ export default function CekKebutuhankuPage() {
                   aria-current={isCurrent ? 'step' : undefined}
                   className={isCurrent || isDone ? 'font-semibold text-primary' : 'text-on-surface-variant'}
                 >
-                  <span className="block truncate">{label}</span>
+                  <span className="block break-words leading-tight">{label}</span>
                 </li>
               );
             })}
@@ -556,7 +556,7 @@ export default function CekKebutuhankuPage() {
             </button>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

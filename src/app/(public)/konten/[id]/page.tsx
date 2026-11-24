@@ -65,7 +65,7 @@ export default async function KontenDetailPage({
 
   return (
     <div className="min-h-screen bg-page-bg">
-      <main className="mx-auto max-w-3xl px-gutter py-space-xl lg:px-space-xl">
+      <div className="mx-auto max-w-3xl px-gutter py-space-xl lg:px-space-xl">
         <Link
           href="/konten"
           className="inline-flex min-h-[44px] items-center gap-space-sm text-primary underline"
@@ -75,7 +75,7 @@ export default async function KontenDetailPage({
         </Link>
 
         <article className="mt-space-md">
-          <p className="text-label-sm text-on-surface-variant">
+          <p className="text-label-md text-on-surface-variant">
             {kindLabel[data.kind as keyof typeof kindLabel]} • Diperbarui {date}
           </p>
           <h1 className="mt-space-xs text-h1 font-bold text-on-surface">{data.title}</h1>
@@ -108,11 +108,11 @@ export default async function KontenDetailPage({
             </div>
           )}
 
-          <div className="mt-space-lg whitespace-pre-wrap text-body-lg text-on-surface">
+          <div className="mt-space-lg whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-body-lg text-on-surface">
             {data.body}
           </div>
         </article>
-      </main>
+      </div>
     </div>
   );
 }

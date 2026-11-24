@@ -16,11 +16,11 @@ export default function HomePage() {
       <TopScopeNotice />
       <div className="w-full max-w-5xl mx-auto px-space-md lg:px-space-xl pt-space-lg pb-space-xl flex flex-col items-center">
         <div className="w-full text-center max-w-3xl mb-space-xl flex flex-col items-center">
-          <div className="inline-flex items-center gap-space-xs px-space-md py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm mb-space-md shadow-sm">
+          <div className="mb-space-md inline-flex items-center gap-space-xs rounded-full bg-primary-fixed px-space-md py-1 text-label-md text-on-primary-fixed-variant shadow-sm">
             <ShieldCheck className="w-[18px] h-[18px]" />
             <span>Asisten Literasi Kependudukan Kota Semarang</span>
           </div>
-          <h1 className="text-display font-bold text-on-surface tracking-tight mb-space-xs">
+          <h1 className="mb-space-xs text-headline-display-mobile font-bold tracking-tight text-on-surface md:text-headline-display">
             Mau tanya apa tentang layanan kependudukan?
           </h1>
           <p className="text-h3 text-primary mb-space-sm font-semibold">
@@ -31,7 +31,7 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-space-md">
+        <div className="grid w-full grid-cols-1 gap-space-md sm:grid-cols-2 lg:grid-cols-12">
           <BentoPromptCard
             size="large"
             title="Syarat KTP-el kalau hilang atau rusak"
@@ -84,7 +84,7 @@ export default function HomePage() {
                 <div className="w-9 h-9 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
                   <Shield className="w-[22px] h-[22px]" />
                 </div>
-                <span className="text-label-sm text-secondary font-semibold uppercase tracking-wide">
+                <span className="text-label-md font-semibold uppercase tracking-wide text-secondary">
                   Klarifikasi Berita
                 </span>
               </div>
@@ -95,7 +95,7 @@ export default function HomePage() {
                 Daftar hoaks seputar pungutan biaya, isu blangko KTP kosong, hingga syarat berbelit yang sudah tidak berlaku.
               </p>
             </div>
-            <div className="mt-space-md text-primary text-label-sm flex items-center gap-1">
+            <div className="mt-space-md flex items-center gap-1 text-label-md text-primary">
               <span>Klarifikasi Isu Beredar</span>
               <ShieldCheck className="w-[18px] h-[18px]" />
             </div>
@@ -113,13 +113,13 @@ export default function HomePage() {
                 Seluruh penerbitan dokumen resmi di Kota Semarang tidak dipungut biaya sepeser pun. Jangan berikan uang atau mandat digital kepada oknum/calo mana pun.
               </p>
             </div>
-            <div className="mt-space-md flex items-center gap-space-sm text-on-surface-variant text-label-sm">
-              <CheckCircle2 className="text-success-700 w-[18px] h-[18px]" />
+            <div className="mt-space-md flex items-center gap-space-sm text-label-md text-on-surface-variant">
+              <CheckCircle2 className="h-[18px] w-[18px] text-success" />
               <span>Laporkan pungli via Kanal Saber Pungli Kota Semarang</span>
             </div>
           </div>
         </div>
-        <div className="w-full mt-space-lg bg-surface rounded-xl p-space-md shadow-sm flex flex-col md:flex-row items-center justify-between gap-space-md">
+        <div id="lokasi-tpdk" className="mt-space-lg flex w-full flex-col items-center justify-between gap-space-md rounded-xl bg-surface p-space-md shadow-sm md:flex-row">
           <div className="flex items-center gap-space-md">
             <div className="w-12 h-12 rounded-xl bg-surface-container-low flex items-center justify-center text-primary flex-shrink-0">
               <Headset className="w-7 h-7" />
@@ -133,7 +133,7 @@ export default function HomePage() {
           </div>
           <a
             href="#lokasi-tpdk"
-            className="min-h-[48px] px-space-md py-space-xs bg-surface-container hover:bg-surface-container-high text-primary text-label-md rounded-xl inline-flex items-center justify-center gap-space-xs transition-colors whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary no-underline"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-space-xs rounded-xl bg-surface-container px-space-md py-space-xs text-label-md text-primary no-underline transition-colors hover:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary sm:w-auto"
           >
             <MapPin className="w-5 h-5" />
             <span>Daftar Lokasi TPDK</span>
