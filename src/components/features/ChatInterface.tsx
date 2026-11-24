@@ -4,12 +4,14 @@ import { useState, useEffect, useRef } from 'react';
 import { Send, ShieldAlert, Bot } from 'lucide-react';
 import { useConsent } from './ConsentBanner';
 import { ChatMessage } from './ChatMessage';
+import type { Citation } from './CitationList';
 
 interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   created_at: string;
+  citations?: Citation[];
 }
 
 interface ChatInterfaceProps {
@@ -24,6 +26,7 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
   const [loading, setLoading] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const hasConsent = useConsent();
   const hasSubmittedInitial = useRef(false);
 
@@ -56,7 +59,7 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
       setInput(initialQuery);
       // Submit otomatis setelah input set
       setTimeout(() => {
-        const form = document.querySelector('form');
+        const form = formRef.current;
         if (form) {
           const event = new Event('submit', { cancelable: true, bubbles: true });
           form.dispatchEvent(event);
@@ -66,7 +69,11 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
   }, [initialQuery, hasConsent, loading]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    messagesEndRef.current?.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'end',
+    });
   }, [messages]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -99,8 +106,13 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
 
       if (!res.ok) throw new Error('Request failed');
 
-      const data = await res.json();
-      
+      const data = (await res.json()) as {
+        message?: string;
+        session_id?: string;
+        citations?: Citation[];
+      };
+      const citations = Array.isArray(data.citations) ? data.citations : [];
+
       // Replace temp with real messages
       setMessages(prev => [
         ...prev.filter(m => m.id !== tempId),
@@ -115,6 +127,7 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
           role: 'assistant',
           content: data.message || 'Maaf, terjadi kesalahan.',
           created_at: new Date().toISOString(),
+          citations,
         },
       ]);
 
@@ -131,9 +144,9 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
   }
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex h-dvh min-h-0 flex-col">
       {/* Page Heading - required for accessibility */}
-      <header className="px-space-lg py-space-md border-b border-outline bg-surface">
+      <header className="border-b border-outline bg-surface px-gutter-mobile py-space-md sm:px-gutter">
         <h1 className="sr-only">Chat Asisten AI Disdukcapil</h1>
         <h2 className="text-h2 font-bold text-on-surface">Asisten AI Layanan Kependudukan</h2>
         <p className="text-body-md text-on-surface-variant mt-1">
@@ -141,7 +154,7 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
         </p>
       </header>
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto px-space-lg py-space-lg">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-gutter-mobile py-space-md sm:px-gutter">
         {loadingHistory ? (
           <div className="flex items-center justify-center h-full">
             <p className="text-body-md text-on-surface-variant">Memuat riwayat...</p>
@@ -157,7 +170,7 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
             </p>
           </div>
         ) : (
-          <div className="space-y-space-md">
+          <div className="mx-auto w-full max-w-4xl space-y-space-md">
             {messages.map((msg) => (
               <ChatMessage
                 key={msg.id}
@@ -165,6 +178,7 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
                 role={msg.role}
                 content={msg.content}
                 createdAt={msg.created_at}
+                citations={msg.citations}
               />
             ))}
             <div ref={messagesEndRef} />
@@ -173,26 +187,29 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
       </div>
 
       {/* Input Area */}
-      <div className="border-t border-outline bg-surface px-space-lg py-space-md">
-        <div className="space-y-space-sm">
+      <div className="shrink-0 border-t border-outline bg-surface px-gutter-mobile pb-[max(1rem,env(safe-area-inset-bottom))] pt-space-md sm:px-gutter">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-space-sm">
           {/* PII Warning */}
-          <div className="flex items-start gap-space-xs px-space-sm py-2 rounded-lg bg-error-container border border-danger-700/20">
-            <ShieldAlert className="w-[18px] h-[18px] text-danger-700 shrink-0 mt-0.5" />
-            <span className="text-label-sm text-on-surface">
-              <span className="font-semibold text-danger-700">Keamanan Data:</span> Jangan tulis NIK, nomor KK, atau data pribadi sensitif.
+          <div className="flex items-start gap-space-xs rounded-lg border border-error-container bg-error-container px-space-sm py-2">
+            <ShieldAlert
+              className="mt-0.5 h-[18px] w-[18px] shrink-0 text-error"
+              aria-hidden="true"
+            />
+            <span className="text-body-md text-on-error-container">
+              <span className="font-semibold">Keamanan Data:</span> Jangan tulis NIK, nomor KK, atau data pribadi sensitif.
             </span>
           </div>
 
           {!hasConsent && (
-            <div className="rounded-lg border border-warning-700/30 bg-warning-700/10 px-space-md py-space-sm">
-              <p className="text-body-md text-on-surface">
+            <div className="rounded-lg border border-secondary-fixed-dim bg-secondary-fixed px-space-md py-space-sm">
+              <p className="text-body-md text-on-secondary-fixed-variant">
                 ⚠️ Setujui kebijakan privasi di banner bawah untuk menggunakan chat.
               </p>
             </div>
           )}
 
           {/* Input Form */}
-          <form onSubmit={handleSubmit} className="relative" aria-label="Form pertanyaan">
+          <form ref={formRef} onSubmit={handleSubmit} className="relative" aria-label="Form pertanyaan">
             <label htmlFor="chat-input" className="sr-only">
               Ketik pertanyaan Anda
             </label>
@@ -210,19 +227,19 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
               disabled={loading || !hasConsent}
               rows={3}
               aria-describedby="chat-hint"
-              className="w-full resize-none rounded-xl border border-outline bg-surface px-space-md py-space-sm pr-14 text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+              className="min-h-touch w-full resize-none rounded-xl border border-outline bg-surface px-space-md py-space-sm pr-16 text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
             />
             <button
               type="submit"
               disabled={!input.trim() || loading || !hasConsent}
-              className="absolute bottom-space-sm right-space-sm w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="absolute bottom-space-sm right-space-sm flex min-h-touch min-w-touch items-center justify-center rounded-lg bg-primary text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
               aria-label="Kirim pesan"
             >
-              <Send className="w-5 h-5" />
+              <Send className="h-5 w-5" aria-hidden="true" />
             </button>
           </form>
 
-          <p id="chat-hint" className="text-label-sm text-on-surface-variant text-center">
+          <p id="chat-hint" className="text-center text-label-md text-on-surface-variant">
             Jawaban AI berdasarkan sumber resmi. Untuk kepastian, konfirmasi ke Disdukcapil langsung.
           </p>
         </div>

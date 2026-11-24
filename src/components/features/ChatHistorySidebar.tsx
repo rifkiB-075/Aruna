@@ -60,7 +60,7 @@ export function ChatHistorySidebar({ currentSessionId, onNewChat }: ChatHistoryS
   }
 
   return (
-    <aside className="w-[280px] h-screen border-r border-outline bg-surface-container-low flex flex-col fixed left-0 top-0">
+    <aside className="fixed left-0 top-0 flex h-dvh w-[min(20rem,100%)] flex-col border-r border-outline bg-surface-container-low">
       {/* Header */}
       <div className="border-b border-outline-variant px-space-md py-space-md">
         <button
@@ -106,10 +106,10 @@ export function ChatHistorySidebar({ currentSessionId, onNewChat }: ChatHistoryS
                     </div>
                     <button
                       onClick={(e) => deleteSession(session.id, e)}
-                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-surface-container-high transition-opacity"
+                      className="flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-error focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
                       aria-label="Hapus percakapan"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="h-5 w-5" aria-hidden="true" />
                     </button>
                   </Link>
                 </li>
@@ -121,8 +121,13 @@ export function ChatHistorySidebar({ currentSessionId, onNewChat }: ChatHistoryS
 
       {/* Footer */}
       <div className="border-t border-outline-variant px-space-md py-space-sm">
-        <p className="text-label-sm text-on-surface-variant">
-          <Link href="/" className="text-primary hover:text-primary-hover">← Kembali ke Beranda</Link>
+        <p className="text-label-md text-on-surface-variant">
+          <Link
+            href="/"
+            className="inline-flex min-h-touch items-center text-primary hover:text-primary-hover"
+          >
+            ← Kembali ke Beranda
+          </Link>
         </p>
       </div>
     </aside>

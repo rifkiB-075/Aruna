@@ -40,7 +40,7 @@ export function ChatPageContent() {
   }
 
   return (
-    <div className="h-screen">
+    <div className="h-dvh min-h-0">
       <ChatInterface 
         sessionId={sessionId}
         onNewSession={handleNewSession}
