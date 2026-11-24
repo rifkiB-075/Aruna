@@ -2,6 +2,12 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test.describe('Aksesibilitas', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('aruna-consent-acknowledged', 'true');
+    });
+  });
+
   test('homepage tanpa violation axe', async ({ page }) => {
     await page.goto('/');
     const results = await new AxeBuilder({ page }).analyze();

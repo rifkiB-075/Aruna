@@ -1,192 +1,208 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { X, Home, MessageSquare, ClipboardCheck, Shield, FileText, ListChecks, ShieldCheck } from 'lucide-react';
+import { ChevronDown, Landmark, Plus, ShieldCheck, X } from 'lucide-react';
 import { AuthButton } from '@/components/features/AuthButton';
-
-interface NavItem {
-  href: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
-  children?: NavItem[];
-}
-
-const navItems: NavItem[] = [
-  { href: '/', label: 'Beranda', icon: Home },
-  { href: '/chat', label: 'Tanya Asisten', icon: MessageSquare },
-  { href: '/cek-kebutuhan', label: 'Cek Kebutuhanku', icon: ClipboardCheck },
-  { href: '/cek-hoaks', label: 'Cek Hoaks', icon: Shield },
-  { href: '/konten', label: 'Pusat Konten', icon: FileText },
-  { href: '/kuis', label: 'Kuis', icon: ListChecks },
-];
-
-const serviceItems: NavItem[] = [
-  { href: '/layanan/ktp-el', label: 'KTP-el', icon: ShieldCheck },
-  { href: '/layanan/kk', label: 'Kartu Keluarga', icon: ShieldCheck },
-  { href: '/layanan/akta', label: 'Akta Pencatatan Sipil', icon: ShieldCheck },
-  { href: '/layanan/pindah-datang', label: 'Pindah / Datang', icon: ShieldCheck },
-  { href: '/layanan/ikd', label: 'Identitas Kependudukan Digital', icon: ShieldCheck },
-];
+import { LanguageToggle } from '@/components/features/LanguageToggle';
+import { primaryNav, serviceNav, visibleAdminNav } from '@/components/features/navigation';
 
 interface NavDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  triggerRef?: React.RefObject<HTMLButtonElement | null>;
   isLoggedIn: boolean;
   email: string | null;
+  adminRole?: string;
 }
 
-export function NavDrawer({ isOpen, onClose, triggerRef, isLoggedIn, email }: NavDrawerProps) {
+export function NavDrawer({ isOpen, onClose, isLoggedIn, email, adminRole }: NavDrawerProps) {
   const pathname = usePathname();
-  const [isServicesOpen, setIsServicesOpen] = useState(true);
+  const [servicesOpen, setServicesOpen] = useState(true);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
+  const adminItems = visibleAdminNav(adminRole);
 
-  // Focus trap and ESC handling
   useEffect(() => {
-    if (isOpen) {
-      // Simpan elemen yang fokus sebelum drawer terbuka
-      previousActiveElement.current = document.activeElement as HTMLElement;
-      // Kunci scroll body
-      document.body.style.overflow = 'hidden';
-      // Pindahkan fokus ke tombol close
-      setTimeout(() => closeButtonRef.current?.focus(), 10);
-    } else {
-      // Buka kunci scroll
-      document.body.style.overflow = '';
-      // Kembalikan fokus ke trigger
-      if (previousActiveElement.current) {
-        previousActiveElement.current.focus();
-        previousActiveElement.current = null;
+    if (!isOpen) return;
+
+    previousActiveElement.current = document.activeElement as HTMLElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => closeButtonRef.current?.focus());
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab' || !drawerRef.current) return;
+
+      const focusable = Array.from(
+        drawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), select, summary, [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     }
 
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  // Handle ESC key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (isOpen && e.key === 'Escape') {
-        onClose();
-      }
-    };
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previousActiveElement.current?.focus();
+      previousActiveElement.current = null;
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   return (
     <>
-      {/* Scrim - full viewport overlay */}
-      <div
-        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+      <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={onClose} aria-hidden="true" />
       <aside
-        className="fixed left-0 top-0 z-50 h-screen w-[280px] bg-surface border-r border-neutral-border shadow-[0_1px_8px_rgba(0,0,0,0.03)] flex flex-col lg:hidden"
+        id="app-navigation-drawer"
+        ref={drawerRef}
+        className="fixed left-0 top-0 z-50 flex h-dvh w-[min(280px,calc(100vw-2rem))] flex-col border-r border-outline-variant bg-surface shadow-card md:hidden"
         role="dialog"
         aria-modal="true"
         aria-label="Menu navigasi"
       >
-        {/* Header */}
-        <div className="border-b border-neutral-border px-space-md py-space-md flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-space-sm no-underline flex-1 min-w-0" onClick={onClose}>
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-on-primary flex-shrink-0">
-              <ShieldCheck className="w-6 h-6" aria-hidden="true" />
-            </div>
-            <div className="flex flex-col min-w-0 overflow-hidden">
-              <span className="text-h3 font-semibold text-on-surface truncate">Aruna</span>
-              <span className="text-label-sm text-on-surface-variant truncate">Portal Edukasi Disdukcapil</span>
-            </div>
+        <div className="flex items-center justify-between gap-space-sm border-b border-outline-variant px-space-md py-space-md">
+          <Link
+            href="/"
+            onClick={onClose}
+            className="flex min-w-0 flex-1 items-center gap-space-sm rounded-md no-underline"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary">
+              <ShieldCheck className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span className="flex min-w-0 flex-col overflow-hidden">
+              <span className="truncate text-h3 font-semibold text-on-surface">Aruna</span>
+              <span className="truncate text-body-md text-on-surface-variant">Portal Edukasi Disdukcapil</span>
+            </span>
           </Link>
           <button
             ref={closeButtonRef}
+            type="button"
             onClick={onClose}
-            className="w-11 h-11 rounded-lg hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary"
             aria-label="Tutup menu"
+            className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
           >
-            <X className="w-5 h-5" aria-hidden="true" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* New Chat Button */}
         <div className="px-space-md py-space-md">
           <Link
             href="/chat"
             onClick={onClose}
-            className="w-full min-h-[48px] px-space-md py-space-sm bg-primary text-on-primary hover:bg-primary-hover rounded-xl flex items-center justify-center gap-space-sm transition-colors shadow-card no-underline"
+            className="flex min-h-touch w-full items-center justify-center gap-space-sm rounded-xl bg-primary px-space-md py-space-sm text-label-md text-on-primary no-underline hover:bg-primary-hover"
           >
-            <span className="material-symbols-outlined text-[20px]">add</span>
-            <span className="font-label-md text-label-md">Obrolan baru</span>
+            <Plus className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>Obrolan baru</span>
           </Link>
         </div>
 
-        {/* Navigation */}
         <nav aria-label="Navigasi utama" className="flex-1 overflow-y-auto px-space-sm py-space-md">
           <ul className="flex flex-col gap-space-xs">
-            {navItems.map((item) => {
+            {primaryNav.map((item) => {
               const isActive = pathname === item.href;
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className={`flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-body-md font-medium transition-colors no-underline min-h-[44px] ${
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex min-h-touch items-center gap-space-md rounded-xl px-space-md py-space-sm text-body-md no-underline ${
                       isActive
-                        ? 'bg-primary-container text-on-primary'
+                        ? 'bg-primary-fixed text-on-primary-fixed-variant'
                         : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
                     }`}
                   >
-                    <item.icon className="w-5 h-5 shrink-0" aria-hidden />
-                    <span>{item.label}</span>
+                    <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
                   </Link>
                 </li>
               );
             })}
-            {/* Layanan expandable */}
-            <details className="group" open={isServicesOpen} onToggle={() => setIsServicesOpen(!isServicesOpen)}>
-              <summary className="flex items-center justify-between px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface cursor-pointer list-none transition-colors font-label-md text-label-md">
-                <div className="flex items-center gap-space-md">
-                  <span className="material-symbols-outlined text-[22px]">account_balance</span>
-                  <span>Layanan</span>
-                </div>
-                <span className={`material-symbols-outlined text-[20px] transition-transform ${isServicesOpen ? 'rotate-180' : ''}`}>expand_more</span>
-              </summary>
-              <div className="flex flex-col pl-space-xl pr-space-xs py-space-xs gap-space-xs">
-                {serviceItems.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={onClose}
-                    className="px-space-sm py-space-xs rounded-lg text-label-sm font-label-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors no-underline"
-                  >
-                    {item.label}
-                  </Link>
+            <li>
+              <details className="group" open={servicesOpen} onToggle={() => setServicesOpen(!servicesOpen)}>
+                <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between rounded-xl px-space-md py-space-sm text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface">
+                  <span className="flex items-center gap-space-md">
+                    <Landmark className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    <span>Layanan</span>
+                  </span>
+                  <ChevronDown
+                    className={`h-5 w-5 shrink-0 transition-transform ${servicesOpen ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </summary>
+                <ul className="flex flex-col gap-space-xs px-space-md py-space-xs">
+                  {serviceNav.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={onClose}
+                        className="flex min-h-touch items-center rounded-lg px-space-sm py-space-xs text-body-md text-on-surface-variant no-underline hover:bg-surface-container-low hover:text-on-surface"
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+            {adminItems.length > 0 && (
+              <>
+                <li className="px-space-md pt-space-md text-label-md font-semibold uppercase text-on-surface-variant">
+                  Admin
+                </li>
+                {adminItems.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onClose}
+                      aria-current={pathname === item.href ? 'page' : undefined}
+                      className={`flex min-h-touch items-center gap-space-md rounded-xl px-space-md py-space-sm text-body-md no-underline ${
+                        pathname === item.href
+                          ? 'bg-primary-fixed text-on-primary-fixed-variant'
+                          : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                      }`}
+                    >
+                      <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  </li>
                 ))}
-              </div>
-            </details>
+              </>
+            )}
           </ul>
         </nav>
 
-        {/* Auth */}
-        <div className="border-t border-neutral-border px-space-md py-space-md">
-          <AuthButton isLoggedIn={isLoggedIn} email={email} />
-        </div>
-
-        {/* Footer */}
-        <div className="border-t border-neutral-border px-space-md py-space-sm">
-          <div className="flex flex-col gap-space-xs">
-            <p className="text-label-sm text-on-surface-variant">
-              v0.1.0 • <Link href="/privasi" className="text-primary hover:text-primary-hover">Privasi</Link>
-            </p>
+        <div className="flex items-center gap-space-sm border-t border-outline-variant px-space-md py-space-md">
+          <LanguageToggle />
+          <div className="min-w-0 flex-1">
+            <AuthButton isLoggedIn={isLoggedIn} email={email} />
           </div>
+        </div>
+        <div className="border-t border-outline-variant px-space-md py-space-sm">
+          <p className="text-body-md text-on-surface-variant">
+            v0.1.0 • <Link href="/privasi" onClick={onClose} className="text-primary">Privasi</Link>
+          </p>
         </div>
       </aside>
     </>

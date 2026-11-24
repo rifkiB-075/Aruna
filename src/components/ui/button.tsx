@@ -1,9 +1,9 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ButtonHTMLAttributes } from "react";
+import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 const button = cva(
-  "inline-flex min-h-touch min-w-touch items-center justify-center rounded-md px-4 py-2 text-body font-semibold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60",
+  "inline-flex min-h-touch min-w-touch items-center justify-center rounded-md px-4 py-2 text-body-md font-semibold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60",
   {
     variants: {
       variant: {
@@ -19,6 +19,9 @@ const button = cva(
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof button> {}
 
-export function Button({ className, variant, ...props }: ButtonProps) {
-  return <button className={cn(button({ variant }), className)} {...props} />;
-}
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { className, variant, ...props },
+  ref,
+) {
+  return <button ref={ref} className={cn(button({ variant }), className)} {...props} />;
+});

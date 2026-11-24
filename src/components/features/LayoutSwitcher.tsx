@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { AppSidebar } from '@/components/features/AppSidebar';
+import { SiteFooter } from '@/components/features/SiteFooter';
+import { SiteHeader } from '@/components/features/SiteHeader';
 
 interface LayoutSwitcherProps {
   children: React.ReactNode;
@@ -11,8 +11,8 @@ interface LayoutSwitcherProps {
 }
 
 /**
- * Layout terpadu untuk semua route dengan sidebar. Dirender SATU kali di root layout.
- * Data sesi (adminRole, userEmail, isLoggedIn) datang dari server, jadi selalu segar.
+ * Shell aplikasi dirender satu kali di root layout. Navigasi utama memakai
+ * header horizontal di md+ dan drawer overlay di bawahnya.
  */
 export function LayoutSwitcher({
   children,
@@ -20,28 +20,19 @@ export function LayoutSwitcher({
   userEmail = null,
   isLoggedIn = false,
 }: LayoutSwitcherProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-
-  const toggleSidebar = () => setSidebarOpen((open) => !open);
-
   return (
-    <>
+    <div className="flex min-h-dvh flex-col">
       <a
         href="#konten"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:bg-surface focus:p-3 focus:z-50"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:bg-surface focus:p-3"
       >
         Lewati ke konten utama
       </a>
-      <AppSidebar
-        isOpen={sidebarOpen}
-        onToggle={toggleSidebar}
-        role={adminRole}
-        userEmail={userEmail}
-        isLoggedIn={isLoggedIn}
-      />
-      <main id="konten" className={`min-h-screen ${sidebarOpen ? 'pl-[280px]' : 'pl-[72px]'}`}>
+      <SiteHeader adminRole={adminRole} userEmail={userEmail} isLoggedIn={isLoggedIn} />
+      <main id="konten" className="flex-1">
         {children}
       </main>
-    </>
+      <SiteFooter />
+    </div>
   );
 }
