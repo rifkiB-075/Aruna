@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChatInterface } from './ChatInterface';
 
@@ -9,14 +9,19 @@ export function ChatPageContent() {
   const searchParams = useSearchParams();
   const [sessionId, setSessionId] = useState<string | undefined>();
   const [initialQuery, setInitialQuery] = useState<string | undefined>();
+  const initialQueryRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     const session = searchParams.get('session');
     const query = searchParams.get('q');
     setSessionId(session || undefined);
-    setInitialQuery(query || undefined);
-    
-    // Clear query param setelah diambil
+
+    // Simpan pertanyaan sebelum query param dihapus agar tidak ikut terhapus.
+    if (query && query !== initialQueryRef.current) {
+      initialQueryRef.current = query;
+      setInitialQuery(query);
+    }
+
     if (query) {
       const newUrl = session ? `/chat?session=${session}` : '/chat';
       router.replace(newUrl);
@@ -25,6 +30,7 @@ export function ChatPageContent() {
 
   function handleNewChat() {
     setSessionId(undefined);
+    initialQueryRef.current = undefined;
     setInitialQuery(undefined);
     router.push('/chat');
   }

@@ -5,6 +5,25 @@ test("beranda menampilkan batas cakupan", async ({ page }) => {
   await expect(page.getByRole("note").first()).toContainText("Portal Edukasi Mandiri");
 });
 
+test("kartu topik beranda membuka chat dengan pertanyaan kartu", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("aruna-consent-acknowledged", "true");
+  });
+  await page.route("**/api/chat", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "Jawaban uji dari sumber resmi." }),
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("link", { name: /Syarat KTP-el kalau hilang atau rusak/ }).click();
+
+  await expect(page.getByRole("heading", { name: "Asisten AI Layanan Kependudukan" })).toBeVisible();
+  await expect(page.getByText("Apa saja syarat KTP-el yang hilang di Semarang?")).toBeVisible();
+});
+
 test("admin tertutup untuk anonim", async ({ page }) => {
   const res = await page.goto("/admin");
   expect(res?.status()).toBe(404);
