@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { FileText, Clock, ChevronRight, Loader2, Search, Filter } from 'lucide-react';
+import { FileText, ChevronRight, Loader2, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -96,54 +95,10 @@ export default function SourceReviewPage() {
   }
 
   return (
-    <div className="min-h-screen bg-page-bg">
-      <div className="flex">
-        {/* Sidebar */}
-        <aside className="hidden lg:flex lg:w-64 flex-col bg-surface border-r border-neutral-border min-h-screen">
-          <div className="p-space-lg border-b border-neutral-border">
-            <h1 className="text-label-lg font-bold text-on-surface flex items-center gap-space-sm">
-              <FileText className="w-6 h-6 text-primary" />
-              Admin Panel
-            </h1>
-            <p className="text-label-sm text-on-surface-variant mt-space-xs">
-              Disdukcapil Kota Semarang
-            </p>
-          </div>
-          <nav className="flex-1 p-space-md space-y-space-xs">
-            <a
-              href="/admin"
-              className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-            >
-              Dashboard
-            </a>
-            <Link
-              href="/admin/sources"
-              className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-            >
-              Kelola Sumber
-            </Link>
-            <Link
-              href="/admin/tinjau"
-              className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-sm bg-primary text-on-primary"
-            >
-              <Clock className="w-5 h-5" />
-              Tinjau Dokumen
-            </Link>
-            <Link
-              href="/admin/review"
-              className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-            >
-              Tinjau Konten AI
-            </Link>
-          </nav>
-        </aside>
-
-        {/* Main Content */}
-        <main className="flex-1 lg:ml-0 overflow-y-auto">
-          <div className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
+    <div className="mx-auto w-full max-w-5xl px-gutter-mobile py-space-lg sm:px-gutter">
             {/* Header */}
             <div className="mb-space-xl">
-              <h1 className="text-headline-display font-bold text-on-surface">
+              <h1 className="text-h1-mobile font-bold text-on-surface sm:text-h1">
                 Tinjau Dokumen Sumber
               </h1>
               <p className="text-body-md text-on-surface-variant mt-space-xs">
@@ -191,7 +146,7 @@ export default function SourceReviewPage() {
             {/* List */}
             {error ? (
               <div className="text-center py-space-xl">
-                <p className="text-danger-700">{error}</p>
+                <p className="text-body-md text-error">{error}</p>
               </div>
             ) : filteredSources.length === 0 ? (
               <div className="text-center py-space-3xl bg-surface rounded-2xl border border-neutral-border">
@@ -214,17 +169,17 @@ export default function SourceReviewPage() {
                     <div className="flex items-start justify-between gap-space-md">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-space-sm mb-space-xs">
-                          <span className="px-space-sm py-space-xs rounded-full bg-primary/10 text-primary text-label-sm font-medium">
+                          <span className="px-space-sm py-space-xs rounded-full bg-primary/10 text-primary text-label-md font-medium">
                             {source.service_type_code}
                           </span>
-                          <span className="text-label-sm text-on-surface-variant">
+                          <span className="text-label-md text-on-surface-variant">
                             v{source.version_number}
                           </span>
                         </div>
                         <h3 className="text-h3 font-semibold text-on-surface mb-space-xs">
                           {source.title}
                         </h3>
-                        <div className="flex flex-wrap gap-space-md text-label-sm text-on-surface-variant">
+                        <div className="flex flex-wrap gap-space-md text-label-md text-on-surface-variant">
                           <span>Tgl Berlaku: {formatDate(source.effective_date)}</span>
                           <span>Diunggah: {formatDate(source.uploaded_at)}</span>
                         </div>
@@ -241,9 +196,6 @@ export default function SourceReviewPage() {
                 ))}
               </div>
             )}
-          </div>
-        </main>
-      </div>
     </div>
   );
 }

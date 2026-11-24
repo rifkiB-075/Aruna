@@ -2,13 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import Link from 'next/link';
-import { 
-  FileText, CheckCircle, XCircle, ChevronLeft, Loader2, 
-  AlertTriangle, ExternalLink, Clock 
+import {
+  CheckCircle, XCircle, ChevronLeft, Loader2, AlertTriangle, ExternalLink,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogBody,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { toast } from 'sonner';
 
 interface Chunk {
@@ -187,27 +193,7 @@ export default function SourceReviewDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-page-bg">
-      <div className="flex">
-        {/* Sidebar */}
-        <aside className="hidden lg:flex lg:w-64 flex-col bg-surface border-r border-neutral-border min-h-screen">
-          <div className="p-space-lg border-b border-neutral-border">
-            <h1 className="text-label-lg font-bold text-on-surface flex items-center gap-space-sm">
-              <FileText className="w-6 h-6 text-primary" />
-              Admin Panel
-            </h1>
-          </div>
-          <nav className="flex-1 p-space-md space-y-space-xs">
-            <Link href="/admin/tinjau" className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-sm text-on-surface-variant hover:bg-surface-container">
-              <ChevronLeft className="w-4 h-4" />
-              Kembali ke Antrean
-            </Link>
-          </nav>
-        </aside>
-
-        {/* Main Content */}
-        <main className="flex-1 lg:ml-0 overflow-y-auto">
-          <div className="mx-auto max-w-4xl px-gutter py-space-xl lg:px-space-xl">
+    <div className="mx-auto w-full max-w-4xl px-gutter-mobile py-space-lg sm:px-gutter">
             {/* Back Button Mobile */}
             <Button 
               variant="ghost" 
@@ -221,14 +207,14 @@ export default function SourceReviewDetailPage() {
             {/* Header */}
             <div className="mb-space-xl">
               <div className="flex items-center gap-space-sm mb-space-xs">
-                <span className="px-space-sm py-space-xs rounded-full bg-primary/10 text-primary text-label-sm font-medium">
+                <span className="px-space-sm py-space-xs rounded-full bg-primary/10 text-primary text-label-md font-medium">
                   {source.service_type_code}
                 </span>
-                <span className="text-label-sm text-on-surface-variant">
+                <span className="text-label-md text-on-surface-variant">
                   v{source.version_number}
                 </span>
               </div>
-              <h1 className="text-headline-lg font-bold text-on-surface">
+              <h1 className="text-h2 font-bold text-on-surface sm:text-h3">
                 {source.title}
               </h1>
             </div>
@@ -295,7 +281,7 @@ export default function SourceReviewDetailPage() {
                 <div className="space-y-space-md max-h-[400px] overflow-y-auto">
                   {chunks.map((chunk, idx) => (
                     <div key={chunk.id} className="p-space-md bg-surface-container rounded-xl">
-                      <p className="text-label-sm text-primary mb-space-xs">
+                      <p className="text-label-md text-primary mb-space-xs">
                         Bagian {idx + 1}: {chunk.section_ref || '-'}
                       </p>
                       <p className="text-body-md text-on-surface whitespace-pre-line">
@@ -350,47 +336,40 @@ export default function SourceReviewDetailPage() {
             })()}
 
             {/* Confirm Dialog */}
-            {showConfirm && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                <div className="bg-surface rounded-2xl p-space-xl max-w-md w-full shadow-lg">
-                  <h3 className="text-h3 font-semibold text-on-surface mb-space-md">
-                    Konfirmasi Persetujuan
-                  </h3>
-                  <p className="text-body-md text-on-surface-variant mb-space-md">
-                    Dokumen ini akan diaktifkan dan dipakai oleh chatbot. 
+            <Dialog open={showConfirm} onOpenChange={setShowConfirm}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Konfirmasi Persetujuan</DialogTitle>
+                </DialogHeader>
+                <DialogBody className="space-y-space-md">
+                  <p>
+                    Dokumen ini akan diaktifkan dan dipakai oleh chatbot.
                     {source.replaces_source_id && ' Versi lama akan dinonaktifkan.'}
                   </p>
                   {source.replaces_source_id && (
-                    <div className="bg-warning/10 border border-warning/30 rounded-xl p-space-md mb-space-md">
+                    <div className="rounded-xl border border-warning/30 bg-warning/10 p-space-md">
                       <p className="text-label-md text-on-surface">
-                        <AlertTriangle className="w-4 h-4 inline mr-1" />
+                        <AlertTriangle className="mr-space-xs inline h-4 w-4" aria-hidden />
                         Versi lama akan dinonaktifkan!
                       </p>
                     </div>
                   )}
-                  <div className="flex gap-space-md">
-                    <Button
-                      variant="secondary"
-                      onClick={() => setShowConfirm(false)}
-                      className="flex-1"
-                    >
-                      Batal
-                    </Button>
-                    <Button
-                      onClick={handleApprove}
-                      disabled={submitting}
-                      className="flex-1"
-                    >
-                      {submitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle className="w-4 h-4 mr-2" />}
-                      Ya, Setuju
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </main>
-      </div>
+                </DialogBody>
+                <DialogFooter>
+                  <Button variant="secondary" onClick={() => setShowConfirm(false)}>
+                    Batal
+                  </Button>
+                  <Button onClick={handleApprove} disabled={submitting}>
+                    {submitting ? (
+                      <Loader2 className="mr-space-xs h-4 w-4 animate-spin" aria-hidden />
+                    ) : (
+                      <CheckCircle className="mr-space-xs h-4 w-4" aria-hidden />
+                    )}
+                    Ya, Setuju
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
     </div>
   );
 }

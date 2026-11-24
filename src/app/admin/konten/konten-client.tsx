@@ -41,10 +41,10 @@ interface SourceOption {
 }
 
 const statusConfig: Record<Status, { label: string; class: string }> = {
-  draft: { label: 'Draf', class: 'bg-neutral-100 text-neutral-700' },
-  in_review: { label: 'Menunggu Tinjauan', class: 'bg-blue-100 text-blue-700' },
-  published: { label: 'Terbit', class: 'bg-green-100 text-green-700' },
-  rejected: { label: 'Ditolak', class: 'bg-red-100 text-red-700' },
+  draft: { label: 'Draf', class: 'bg-surface-container text-on-surface-variant' },
+  in_review: { label: 'Menunggu Tinjauan', class: 'bg-secondary-fixed text-on-secondary-fixed-variant' },
+  published: { label: 'Terbit', class: 'bg-success/10 text-success' },
+  rejected: { label: 'Ditolak', class: 'bg-error-container text-on-error-container' },
 };
 
 const kindLabel: Record<Kind, string> = {
@@ -206,7 +206,7 @@ export default function KontenClient({ role, userId }: { role: string; userId: s
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-gutter py-space-xl lg:px-space-xl">
+    <div className="mx-auto w-full max-w-7xl px-gutter-mobile py-space-lg sm:px-gutter">
       <div className="mb-space-xl flex flex-col gap-space-md sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-headline-display font-bold text-on-surface">Konten Edukasi</h1>
@@ -257,13 +257,13 @@ export default function KontenClient({ role, userId }: { role: string; userId: s
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="w-full min-w-[40rem]">
                 <thead>
                   <tr className="bg-surface-container border-b border-neutral-border">
-                    <th className="p-space-md text-left text-label-sm font-semibold text-on-surface-variant">Judul</th>
-                    <th className="p-space-md text-left text-label-sm font-semibold text-on-surface-variant">Jenis</th>
-                    <th className="p-space-md text-left text-label-sm font-semibold text-on-surface-variant">Status</th>
-                    <th className="p-space-md text-right text-label-sm font-semibold text-on-surface-variant">Aksi</th>
+                    <th className="p-space-md text-left text-body-md font-semibold text-on-surface-variant">Judul</th>
+                    <th className="p-space-md text-left text-body-md font-semibold text-on-surface-variant">Jenis</th>
+                    <th className="p-space-md text-left text-body-md font-semibold text-on-surface-variant">Status</th>
+                    <th className="p-space-md text-right text-body-md font-semibold text-on-surface-variant">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-border">
@@ -276,10 +276,10 @@ export default function KontenClient({ role, userId }: { role: string; userId: s
                         <td className="p-space-md">
                           <p className="text-body-md font-medium text-on-surface">{c.title}</p>
                           {c.generated_by_ai && (
-                            <span className="text-label-sm text-on-surface-variant">Dibuat dengan bantuan AI</span>
+                            <span className="text-body-md text-on-surface-variant">Dibuat dengan bantuan AI</span>
                           )}
                           {c.status === 'rejected' && c.review_note && (
-                            <p className="text-label-sm text-error mt-space-xs">Catatan: {c.review_note}</p>
+                            <p className="text-body-md text-error mt-space-xs">Catatan: {c.review_note}</p>
                           )}
                         </td>
                         <td className="p-space-md text-label-md text-on-surface">{kindLabel[c.kind]}</td>
@@ -388,7 +388,7 @@ export default function KontenClient({ role, userId }: { role: string; userId: s
                   required
                   className="mt-space-sm"
                 />
-                <p className="text-label-sm text-on-surface-variant mt-space-xs">
+                <p className="text-body-md text-on-surface-variant mt-space-xs">
                   {form.kind === 'video'
                     ? 'Tulis ringkasan dan transkrip agar video bisa diakses semua warga. '
                     : ''}
@@ -442,9 +442,9 @@ export default function KontenClient({ role, userId }: { role: string; userId: s
             {reviewing && (
               <div className="space-y-space-md">
                 <div>
-                  <p className="text-label-sm text-on-surface-variant">{kindLabel[reviewing.kind]}</p>
+                  <p className="text-body-md text-on-surface-variant">{kindLabel[reviewing.kind]}</p>
                   <h2 className="text-h3 font-semibold text-on-surface">{reviewing.title}</h2>
-                  <p className="text-label-sm text-on-surface-variant mt-space-xs">
+                  <p className="text-body-md text-on-surface-variant mt-space-xs">
                     Sumber: {sourceTitle(reviewing.source_id)}
                   </p>
                   {reviewing.kind === 'video' &&

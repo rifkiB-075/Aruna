@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
 import {
   Upload,
   FileText,
@@ -210,43 +209,10 @@ export default function SourcesPage() {
   });
 
   return (
-    <div className="min-h-screen bg-page-bg">
-      <div className="flex">
-        {/* Sidebar */}
-        <aside className="hidden lg:flex lg:w-64 flex-col bg-surface border-r border-neutral-border min-h-screen">
-          <div className="p-space-lg border-b border-neutral-border">
-            <h1 className="text-label-lg font-bold text-on-surface flex items-center gap-space-sm">
-              <Shield className="w-6 h-6 text-primary" aria-hidden />
-              Admin Panel
-            </h1>
-            <p className="text-label-sm text-on-surface-variant mt-space-xs">Disdukcapil Kota Semarang</p>
-          </div>
-          <nav className="flex-1 p-space-md space-y-space-xs overflow-y-auto">
-            <a href="/admin" className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors">
-              <BarChart3 className="w-5 h-5" aria-hidden />
-              Dashboard
-            </a>
-            <a href="/admin/sources" className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-sm bg-primary text-on-primary shadow-card">
-              <FileText className="w-5 h-5" aria-hidden />
-              Kelola Sumber
-            </a>
-            <Link href="/admin/tinjau" className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors">
-              <Clock className="w-5 h-5" aria-hidden />
-              Tinjau Dokumen
-            </Link>
-            <a href="/admin/review" className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors">
-              <CheckCircle className="w-5 h-5" aria-hidden />
-              Tinjau Konten AI
-            </a>
-          </nav>
-        </aside>
-
-        {/* Main Content */}
-        <main className="flex-1 lg:ml-0 overflow-y-auto">
-          <div className="mx-auto max-w-7xl px-gutter py-space-xl lg:px-space-xl">
+    <div className="mx-auto w-full max-w-7xl px-gutter-mobile py-space-lg sm:px-gutter">
             {/* Header */}
             <div className="mb-space-xl">
-              <h1 className="text-headline-display font-bold text-on-surface">Kelola Dokumen Sumber</h1>
+              <h1 className="text-h1-mobile font-bold text-on-surface sm:text-h1">Kelola Dokumen Sumber</h1>
               <p className="text-body-md text-on-surface-variant mt-space-xs">
                 Unggah, tinjau, dan kelola dokumen sumber resmi untuk basis pengetahuan Aruna
               </p>
@@ -270,7 +236,7 @@ export default function SourcesPage() {
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleUpload} className="space-y-space-md max-w-2xl">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                  <div className="grid grid-cols-1 gap-space-md lg:grid-cols-2">
                     <div>
                       <Label htmlFor="file">File (PDF, DOCX, TXT, MD - max 10MB)</Label>
                       <Input id="file" type="file" name="file" accept=".pdf,.docx,.txt,.md" required className="mt-space-sm" />
@@ -379,16 +345,16 @@ export default function SourcesPage() {
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full" role="table">
+                    <table className="w-full min-w-[56rem]" role="table">
                       <thead>
                         <tr className="bg-surface-container border-b border-neutral-border">
-                          <th className="p-space-md text-left text-label-sm font-semibold text-on-surface-variant">Judul</th>
-                          <th className="p-space-md text-left text-label-sm font-semibold text-on-surface-variant">Layanan</th>
-                          <th className="p-space-md text-left text-label-sm font-semibold text-on-surface-variant">Tgl Berlaku</th>
-                          <th className="p-space-md text-left text-label-sm font-semibold text-on-surface-variant">Status</th>
-                          <th className="p-space-md text-left text-label-sm font-semibold text-on-surface-variant">Pemrosesan</th>
-                          <th className="p-space-md text-left text-label-sm font-semibold text-on-surface-variant">Diunggah</th>
-                          <th className="p-space-md text-right text-label-sm font-semibold text-on-surface-variant">Aksi</th>
+                          <th className="p-space-md text-left text-label-md font-semibold text-on-surface-variant">Judul</th>
+                          <th className="p-space-md text-left text-label-md font-semibold text-on-surface-variant">Layanan</th>
+                          <th className="p-space-md text-left text-label-md font-semibold text-on-surface-variant">Tgl Berlaku</th>
+                          <th className="p-space-md text-left text-label-md font-semibold text-on-surface-variant">Status</th>
+                          <th className="p-space-md text-left text-label-md font-semibold text-on-surface-variant">Pemrosesan</th>
+                          <th className="p-space-md text-left text-label-md font-semibold text-on-surface-variant">Diunggah</th>
+                          <th className="p-space-md text-right text-label-md font-semibold text-on-surface-variant">Aksi</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-neutral-border">
@@ -401,10 +367,10 @@ export default function SourcesPage() {
                             <tr key={source.id} className="hover:bg-surface-container/50 transition-colors">
                               <td className="p-space-md">
                                 <p className="text-body-md font-medium text-on-surface truncate max-w-xs">{source.title}</p>
-                                <p className="text-label-sm text-on-surface-variant">v{source.version}</p>
+                                <p className="text-label-md text-on-surface-variant">v{source.version}</p>
                               </td>
                               <td className="p-space-md">
-                                <span className="px-space-sm py-space-xs rounded-full bg-surface-container text-label-sm text-on-surface">
+                                <span className="px-space-sm py-space-xs rounded-full bg-surface-container text-label-md text-on-surface">
                                   {serviceType ? `${serviceType.code}` : source.service_type_id.slice(0, 8)}
                                 </span>
                               </td>
@@ -422,7 +388,7 @@ export default function SourcesPage() {
                                   {procCfg.label}
                                 </Badge>
                               </td>
-                              <td className="p-space-md text-label-sm text-on-surface-variant">
+                              <td className="p-space-md text-label-md text-on-surface-variant">
                                 {formatDate(source.uploaded_at)}
                               </td>
                               <td className="p-space-md text-right">
@@ -482,14 +448,14 @@ export default function SourcesPage() {
 
                 {/* Pagination */}
                 {totalPages > 1 && (
-                  <div className="p-space-md border-t border-neutral-border flex items-center justify-between">
-                    <p className="text-label-sm text-on-surface-variant">
+                  <div className="flex flex-wrap items-center justify-between gap-space-md border-t border-neutral-border p-space-md">
+                    <p className="text-label-md text-on-surface-variant">
                       Halaman {page} dari {totalPages}
                     </p>
                     <div className="flex gap-space-sm">
                       <Button
                         variant="ghost"
-                        className="text-sm"
+                        className="text-body-md"
                         onClick={() => setPage((p) => Math.max(1, p - 1))}
                         disabled={page === 1}
                       >
@@ -498,7 +464,7 @@ export default function SourcesPage() {
                       </Button>
                       <Button
                         variant="ghost"
-                        className="text-sm"
+                        className="text-body-md"
                         onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                         disabled={page === totalPages}
                       >
@@ -510,9 +476,6 @@ export default function SourcesPage() {
                 )}
               </CardContent>
             </Card>
-          </div>
-        </main>
-      </div>
 
       {/* Action Dialog */}
       <Dialog open={actionDialogOpen} onOpenChange={setActionDialogOpen}>
@@ -564,5 +527,3 @@ export default function SourcesPage() {
   );
 }
 
-// Import missing icons
-import { Shield, BarChart3 } from 'lucide-react';

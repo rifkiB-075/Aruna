@@ -2,6 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogBody,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
 interface ContentDraft {
   id: string;
@@ -66,45 +74,56 @@ export default function ContentReview() {
     }
   }
 
-  if (loading) return <p className="text-body">Memuat...</p>;
-  if (error) return <p className="text-danger-700">{error}</p>;
+  if (loading) return <p className="px-gutter-mobile py-space-lg text-body-md sm:px-gutter">Memuat...</p>;
+  if (error) {
+    return <p className="px-gutter-mobile py-space-lg text-body-md text-error sm:px-gutter">{error}</p>;
+  }
 
   const draftOnly = drafts.filter((d) => d.status === 'draft');
   const reviewed = drafts.filter((d) => d.status !== 'draft');
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-h1 font-bold">Review Konten AI</h1>
-        <p className="mt-2 text-body text-neutral-600">
-          Konten buatan AI (FAQ, quiz, summary) berstatus draf sampai disetujui.
+    <div className="mx-auto w-full max-w-5xl px-gutter-mobile py-space-lg sm:px-gutter">
+      <div className="mb-space-xl">
+        <h1 className="text-h1-mobile font-bold text-on-surface sm:text-h1">Review Konten AI</h1>
+        <p className="mt-space-xs text-body-md text-on-surface-variant">
+          Konten buatan AI (FAQ, kuis, ringkasan) berstatus draf sampai disetujui.
         </p>
       </div>
 
-      <section className="space-y-4">
-        <h2 className="text-h2 font-semibold">Menunggu Review ({draftOnly.length})</h2>
+      <section className="mb-space-xl space-y-space-md">
+        <h2 className="text-h2 font-semibold text-on-surface">
+          Menunggu Review ({draftOnly.length})
+        </h2>
         {draftOnly.length === 0 ? (
-          <p className="text-body text-neutral-600">Tidak ada draft baru</p>
+          <p className="text-body-md text-on-surface-variant">Tidak ada draf baru</p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-space-sm">
             {draftOnly.map((draft) => (
               <li key={draft.id}>
                 <button
+                  type="button"
                   onClick={() => setSelectedDraft(draft)}
-                  className="block w-full cursor-pointer rounded-md border border-neutral-200 bg-surface p-4 text-left hover:border-primary-600"
+                  className="min-h-touch w-full rounded-lg border border-neutral-border bg-surface p-space-md text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
                 >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="font-semibold text-primary-700">{draft.title}</p>
-                      <p className="text-body-sm text-neutral-600">
+                  <span className="flex flex-col gap-space-sm sm:flex-row sm:items-start sm:justify-between">
+                    <span className="min-w-0">
+                      <span className="block break-words text-body-md font-semibold text-primary">
+                        {draft.title}
+                      </span>
+                      <span className="block text-body-md text-on-surface-variant">
                         Tipe: {draft.content_type} • {new Date(draft.created_at).toLocaleDateString('id-ID')}
-                      </p>
+                      </span>
                       {draft.source_reference && (
-                        <p className="text-body-sm text-neutral-500">Sumber: {draft.source_reference}</p>
+                        <span className="block break-words text-body-md text-on-surface-variant">
+                          Sumber: {draft.source_reference}
+                        </span>
                       )}
-                    </div>
-                    <span className="rounded-md bg-primary-700 px-3 py-1 text-body-sm text-white">Tinjau</span>
-                  </div>
+                    </span>
+                    <span className="shrink-0 rounded-md bg-primary px-space-md py-space-xs text-body-md text-on-primary">
+                      Tinjau
+                    </span>
+                  </span>
                 </button>
               </li>
             ))}
@@ -112,82 +131,111 @@ export default function ContentReview() {
         )}
       </section>
 
-      <section className="space-y-4">
-        <h2 className="text-h2 font-semibold">Riwayat Review ({reviewed.length})</h2>
+      <section className="space-y-space-md">
+        <h2 className="text-h2 font-semibold text-on-surface">
+          Riwayat Review ({reviewed.length})
+        </h2>
         {reviewed.length === 0 ? (
-          <p className="text-body text-neutral-600">Belum ada yang direview</p>
+          <p className="text-body-md text-on-surface-variant">Belum ada yang direview</p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-space-sm">
             {reviewed.slice(0, 10).map((draft) => (
-              <li key={draft.id} className="rounded-md border border-neutral-200 bg-surface p-3">
-                <p className="font-semibold">{draft.title}</p>
-                <p className="text-body-sm text-neutral-600">
+              <li key={draft.id} className="rounded-lg border border-neutral-border bg-surface p-space-md">
+                <p className="break-words text-body-md font-semibold text-on-surface">{draft.title}</p>
+                <p className="text-body-md text-on-surface-variant">
                   Status:{' '}
                   <span
                     className={
-                      draft.status === 'approved' ? 'text-success-700 font-semibold' : 'text-danger-700 font-semibold'
+                      draft.status === 'approved'
+                        ? 'font-semibold text-success'
+                        : 'font-semibold text-error'
                     }
                   >
                     {draft.status === 'approved' ? 'Disetujui' : 'Ditolak'}
                   </span>
                   {draft.reviewed_at && ` • ${new Date(draft.reviewed_at).toLocaleDateString('id-ID')}`}
                 </p>
-                {draft.review_note && <p className="mt-1 text-body-sm text-neutral-700">Catatan: {draft.review_note}</p>}
+                {draft.review_note && (
+                  <p className="mt-space-xs break-words text-body-md text-on-surface-variant">
+                    Catatan: {draft.review_note}
+                  </p>
+                )}
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      {selectedDraft && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-lg bg-surface p-6">
-            <div>
-              <h2 className="text-h2 font-bold">{selectedDraft.title}</h2>
-              <p className="text-body-sm text-neutral-600">
-                Tipe: {selectedDraft.content_type} • {new Date(selectedDraft.created_at).toLocaleString('id-ID')}
+      <Dialog
+        open={!!selectedDraft}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedDraft(null);
+            setReviewNote('');
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{selectedDraft?.title ?? 'Tinjau konten'}</DialogTitle>
+          </DialogHeader>
+          <DialogBody className="space-y-space-md">
+            <p className="text-body-md text-on-surface-variant">
+              Tipe: {selectedDraft?.content_type} •{' '}
+              {selectedDraft && new Date(selectedDraft.created_at).toLocaleString('id-ID')}
+            </p>
+
+            <div className="rounded-lg border border-neutral-border bg-surface-container-low p-space-md">
+              <h3 className="mb-space-xs text-label-md font-semibold text-on-surface">Konten:</h3>
+              <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words text-body-md text-on-surface">
+                {JSON.stringify(selectedDraft?.content, null, 2)}
+              </pre>
+            </div>
+
+            {selectedDraft?.source_reference && (
+              <p className="break-words text-body-md text-on-surface-variant">
+                <strong className="font-semibold text-on-surface">Referensi sumber:</strong>{' '}
+                {selectedDraft.source_reference}
               </p>
-            </div>
-
-            <div className="rounded-md border border-neutral-200 bg-neutral-50 p-4">
-              <h3 className="mb-2 font-semibold">Konten:</h3>
-              <pre className="whitespace-pre-wrap text-body-sm">{JSON.stringify(selectedDraft.content, null, 2)}</pre>
-            </div>
-
-            {selectedDraft.source_reference && (
-              <div className="text-body-sm text-neutral-600">
-                <strong>Referensi sumber:</strong> {selectedDraft.source_reference}
-              </div>
             )}
 
             <div>
-              <label htmlFor="review-note" className="mb-2 block font-semibold">
+              <label htmlFor="review-note" className="mb-space-xs block text-label-md font-semibold text-on-surface">
                 Catatan Review (opsional)
               </label>
               <textarea
                 id="review-note"
                 value={reviewNote}
                 onChange={(e) => setReviewNote(e.target.value)}
-                className="w-full rounded-md border border-neutral-700 p-3 text-body"
+                className="min-h-touch w-full resize-y rounded-md border border-neutral-border bg-surface p-space-md text-body-md text-on-surface focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
                 rows={3}
                 placeholder="Alasan setuju/tolak, saran perbaikan..."
               />
             </div>
-
-            <div className="flex gap-3">
-              <Button onClick={() => handleReview('approve')} disabled={submitting}>
-                {submitting ? 'Memproses...' : '✓ Setujui'}
-              </Button>
-              <Button variant="destructive" onClick={() => handleReview('reject')} disabled={submitting}>
-                {submitting ? 'Memproses...' : '✗ Tolak'}
-              </Button>
-              <Button variant="secondary" onClick={() => setSelectedDraft(null)} disabled={submitting}>
-                Batal
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" onClick={() => handleReview('approve')} disabled={submitting}>
+              {submitting ? 'Memproses...' : '✓ Setujui'}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => handleReview('reject')}
+              disabled={submitting}
+            >
+              {submitting ? 'Memproses...' : '✗ Tolak'}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setSelectedDraft(null)}
+              disabled={submitting}
+            >
+              Batal
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
