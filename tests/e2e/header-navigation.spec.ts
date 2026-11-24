@@ -17,7 +17,7 @@ for (const viewport of viewports) {
     const header = page.locator('header.site-header');
     await expect(page.getByRole('link', { name: 'Lewati ke konten utama' })).toHaveCount(1);
 
-    for (const label of ['Dashboard', 'Sumber', 'Konten', 'Tinjau', 'Cek Kebutuhanku', 'Pusat Konten']) {
+    for (const label of ['Dashboard', 'Sumber', 'Konten', 'Tinjau', 'Layanan', 'Pusat Konten']) {
       await expect(header.getByText(label, { exact: true })).toHaveCount(0);
     }
 
@@ -26,12 +26,11 @@ for (const viewport of viewports) {
 
     if (viewport.width >= 768) {
       const nav = header.getByRole('navigation', { name: 'Navigasi cepat' });
-      await expect(nav.getByRole('button', { name: 'Layanan' })).toBeVisible();
-      for (const label of ['Tanya Asisten', 'Cek Hoaks', 'Kuis']) {
+      for (const label of ['Cek Kebutuhanku', 'Tanya Asisten', 'Cek Hoaks', 'Kuis']) {
         await expect(nav.getByRole('link', { name: label })).toBeVisible();
       }
-      await expect(nav.getByRole('link')).toHaveCount(3);
-      await expect(nav.getByRole('button')).toHaveCount(1);
+      await expect(nav.getByRole('link')).toHaveCount(4);
+      await expect(nav.getByRole('button')).toHaveCount(0);
     } else {
       const menuButton = header.getByRole('button', { name: 'Buka menu navigasi' });
       await expect(menuButton).toBeVisible();
@@ -42,8 +41,12 @@ for (const viewport of viewports) {
       await menuButton.click();
       const drawer = page.getByRole('dialog', { name: 'Menu navigasi' });
       await expect(drawer).toBeVisible();
-      await expect(drawer.getByText('Layanan', { exact: true })).toBeVisible();
+      for (const label of ['Cek Kebutuhanku', 'Tanya Asisten', 'Cek Hoaks', 'Kuis']) {
+        await expect(drawer.getByRole('link', { name: label })).toBeVisible();
+      }
+      await expect(drawer.getByText('Layanan', { exact: true })).toHaveCount(0);
       await expect(drawer.getByText('Admin', { exact: true })).toHaveCount(0);
+      await expect(drawer.locator('summary')).toHaveCount(0);
       const drawerScrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(drawerScrollWidth).toBeLessThanOrEqual(viewport.width);
     }

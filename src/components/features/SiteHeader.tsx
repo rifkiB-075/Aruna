@@ -7,7 +7,6 @@ import { Menu } from 'lucide-react';
 import { AuthButton } from '@/components/features/AuthButton';
 import { BrandMark } from '@/components/features/BrandMark';
 import { LanguageToggle } from '@/components/features/LanguageToggle';
-import { LayananMenu } from '@/components/features/LayananMenu';
 import { NavDrawer } from '@/components/features/NavDrawer';
 import { headerNav } from '@/components/features/navigation';
 import { id } from '@/lib/i18n';
@@ -35,7 +34,6 @@ export function SiteHeader({ adminRole, userEmail = null, isLoggedIn = false }: 
           </Link>
 
           <nav aria-label={id.nav.quickNavigation} className="ml-auto hidden items-center gap-space-xs md:flex">
-            <LayananMenu />
             {headerNav.map((item) => {
               const isActive = pathname === item.href;
               return (

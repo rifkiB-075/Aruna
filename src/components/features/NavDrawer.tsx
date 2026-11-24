@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Landmark, Plus, ShieldCheck, X } from 'lucide-react';
+import { Plus, ShieldCheck, X } from 'lucide-react';
 import { AuthButton } from '@/components/features/AuthButton';
 import { LanguageToggle } from '@/components/features/LanguageToggle';
-import { headerNav, serviceNav } from '@/components/features/navigation';
+import { headerNav } from '@/components/features/navigation';
 import { id } from '@/lib/i18n';
 import type { AdminRole } from '@/types';
 
@@ -20,7 +20,6 @@ interface NavDrawerProps {
 
 export function NavDrawer({ isOpen, onClose, isLoggedIn, email, adminRole }: NavDrawerProps) {
   const pathname = usePathname();
-  const [servicesOpen, setServicesOpen] = useState(true);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
@@ -140,33 +139,6 @@ export function NavDrawer({ isOpen, onClose, isLoggedIn, email, adminRole }: Nav
                 </li>
               );
             })}
-            <li>
-              <details className="group" open={servicesOpen} onToggle={() => setServicesOpen(!servicesOpen)}>
-                <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between rounded-xl px-space-md py-space-sm text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface">
-                  <span className="flex items-center gap-space-md">
-                    <Landmark className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    <span>Layanan</span>
-                  </span>
-                  <ChevronDown
-                    className={`h-5 w-5 shrink-0 transition-transform ${servicesOpen ? 'rotate-180' : ''}`}
-                    aria-hidden="true"
-                  />
-                </summary>
-                <ul className="flex flex-col gap-space-xs px-space-md py-space-xs">
-                  {serviceNav.map((item) => (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        onClick={onClose}
-                        className="flex min-h-touch items-center rounded-lg px-space-sm py-space-xs text-body-md text-on-surface-variant no-underline hover:bg-surface-container-low hover:text-on-surface"
-                      >
-                        {item.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            </li>
           </ul>
         </nav>
 
