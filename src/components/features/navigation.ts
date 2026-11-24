@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { AdminRole } from '@/types';
 import {
   ClipboardCheck,
+  FileText,
   MessageSquare,
   Shield,
   ListChecks,
@@ -19,11 +20,12 @@ export interface NavItem {
   roles?: AdminRole[];
 }
 
-/** Tautan publik di header. Wordmark, Layanan, dan akun dirender terpisah. */
+/** Tautan publik di header. Wordmark, pilihan bahasa, dan akun dirender terpisah. */
 export const headerNav: NavItem[] = [
   { href: '/cek-kebutuhan', label: 'Cek Kebutuhanku', icon: ClipboardCheck },
   { href: '/chat', label: 'Tanya Asisten', icon: MessageSquare },
   { href: '/cek-hoaks', label: 'Cek Hoaks', icon: Shield },
+  { href: '/konten', label: 'Pusat Konten', icon: FileText },
   { href: '/kuis', label: 'Kuis', icon: ListChecks },
 ];
 

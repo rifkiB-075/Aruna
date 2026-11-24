@@ -17,7 +17,7 @@ for (const viewport of viewports) {
     const header = page.locator('header.site-header');
     await expect(page.getByRole('link', { name: 'Lewati ke konten utama' })).toHaveCount(1);
 
-    for (const label of ['Dashboard', 'Sumber', 'Konten', 'Tinjau', 'Layanan', 'Pusat Konten']) {
+    for (const label of ['Dashboard', 'Sumber', 'Konten', 'Tinjau', 'Layanan']) {
       await expect(header.getByText(label, { exact: true })).toHaveCount(0);
     }
 
@@ -26,10 +26,16 @@ for (const viewport of viewports) {
 
     if (viewport.width >= 768) {
       const nav = header.getByRole('navigation', { name: 'Navigasi cepat' });
-      for (const label of ['Cek Kebutuhanku', 'Tanya Asisten', 'Cek Hoaks', 'Kuis']) {
+      for (const label of ['Cek Kebutuhanku', 'Tanya Asisten', 'Cek Hoaks', 'Pusat Konten', 'Kuis']) {
         await expect(nav.getByRole('link', { name: label })).toBeVisible();
       }
-      await expect(nav.getByRole('link')).toHaveCount(4);
+      await expect(nav.getByRole('link')).toHaveText([
+        'Cek Kebutuhanku',
+        'Tanya Asisten',
+        'Cek Hoaks',
+        'Pusat Konten',
+        'Kuis',
+      ]);
       await expect(nav.getByRole('button')).toHaveCount(0);
     } else {
       const menuButton = header.getByRole('button', { name: 'Buka menu navigasi' });
@@ -41,9 +47,12 @@ for (const viewport of viewports) {
       await menuButton.click();
       const drawer = page.getByRole('dialog', { name: 'Menu navigasi' });
       await expect(drawer).toBeVisible();
-      for (const label of ['Cek Kebutuhanku', 'Tanya Asisten', 'Cek Hoaks', 'Kuis']) {
+      for (const label of ['Cek Kebutuhanku', 'Tanya Asisten', 'Cek Hoaks', 'Pusat Konten', 'Kuis']) {
         await expect(drawer.getByRole('link', { name: label })).toBeVisible();
       }
+      await expect(
+        drawer.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link'),
+      ).toHaveText(['Cek Kebutuhanku', 'Tanya Asisten', 'Cek Hoaks', 'Pusat Konten', 'Kuis']);
       await expect(drawer.getByText('Layanan', { exact: true })).toHaveCount(0);
       await expect(drawer.getByText('Admin', { exact: true })).toHaveCount(0);
       await expect(drawer.locator('summary')).toHaveCount(0);
@@ -52,3 +61,19 @@ for (const viewport of viewports) {
     }
   });
 }
+
+test('Pusat Konten aktif memakai aria-current dan penanda non-warna', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('aruna-consent-acknowledged', 'true');
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/konten');
+
+  const nav = page
+    .locator('header.site-header')
+    .getByRole('navigation', { name: 'Navigasi cepat' });
+  const link = nav.getByRole('link', { name: 'Pusat Konten' });
+
+  await expect(link).toHaveAttribute('aria-current', 'page');
+  await expect(link).toHaveClass(/underline/);
+});
