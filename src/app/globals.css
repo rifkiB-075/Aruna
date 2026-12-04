@@ -109,6 +109,18 @@ body { background: var(--color-page-bg); color: var(--color-on-surface); font-si
 a { text-decoration: underline; color: var(--color-primary); }
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 
+img, video, canvas { max-width: 100%; height: auto; }
+pre, code { overflow-wrap: anywhere; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+@media print {
+  @page { margin: 12mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  .site-header, .site-footer, #consent-banner, #app-navigation-drawer, .no-print { display: none !important; }
+  #konten { padding: 0 !important; }
+  .shadow-card, .shadow-modal { box-shadow: none !important; }
+  a { color: inherit !important; text-decoration: none !important; }
 }

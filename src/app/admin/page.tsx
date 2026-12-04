@@ -6,24 +6,16 @@ import {
   MessageSquare, TrendingUp, AlertTriangle, 
   Clock, Search, Eye, 
   CheckCircle, 
-  BarChart3, PieChart, Activity, Shield
+  BarChart3, Activity, Shield
 } from 'lucide-react';
 import { ScopeNotice } from '@/components/features/ScopeNotice';
 import { PiiWarning } from '@/components/features/PiiWarning';
 import { NewChatButton } from '@/components/features/NewChatButton';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
+import type { AdminAnalytics, ReportStatus } from '@/modules/analytics';
 
-interface Analytics {
-  totalChats: number;
-  answeredCount: number;
-  unansweredCount: number;
-  answeredRate: number;
-  topTopics: Array<{ topic: string; count: number }>;
-  unansweredQuestions: Array<{ id: string; question: string; count: number; created_at: string; status: string }>;
-  reports: Array<{ id: string; reason: string; status: string; created_at: string }>;
-}
-
-const emptyAnalytics: Analytics = {
+const emptyAnalytics: AdminAnalytics = {
   totalChats: 0,
   answeredCount: 0,
   unansweredCount: 0,
@@ -33,13 +25,10 @@ const emptyAnalytics: Analytics = {
   reports: [],
 };
 
-const statusConfig = {
+const statusConfig: Record<ReportStatus, { label: string; class: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>> }> = {
   new: { label: 'Baru', class: 'bg-blue-100 text-blue-700', icon: AlertTriangle },
-  'in-progress': { label: 'Diproses', class: 'bg-yellow-100 text-yellow-700', icon: Clock },
-  escalated: { label: 'Eskalasi', class: 'bg-red-100 text-red-700', icon: Shield },
-  reviewed: { label: 'Ditinjau', class: 'bg-purple-100 text-purple-700', icon: Eye },
-  'in-review': { label: 'Sedang Ditinjau', class: 'bg-orange-100 text-orange-700', icon: Clock },
-  resolved: { label: 'Selesai', class: 'bg-green-100 text-green-700', icon: CheckCircle },
+  reviewing: { label: 'Sedang Ditinjau', class: 'bg-orange-100 text-orange-700', icon: Clock },
+  done: { label: 'Selesai', class: 'bg-green-100 text-green-700', icon: CheckCircle },
 };
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -48,7 +37,7 @@ export default function AdminPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'overview' | 'unanswered' | 'reports' | 'analytics'>('overview');
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'new' | 'in-progress' | 'escalated' | 'reviewed' | 'in-review' | 'resolved'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | ReportStatus>('all');
   const [role, setRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -57,6 +46,7 @@ export default function AdminPage() {
       .then(res => res.json())
       .then(data => {
         if (!data.role || !['reviewer', 'super_admin'].includes(data.role)) {
+          toast.info('Dashboard statistik hanya untuk Reviewer/Super Admin.');
           router.push('/admin/sources');
         }
         setRole(data.role);
@@ -81,7 +71,7 @@ export default function AdminPage() {
       .finally(() => setLoading(false));
   }, [router]);
 
-  const [analytics, setAnalytics] = useState<Analytics>(emptyAnalytics);
+  const [analytics, setAnalytics] = useState<AdminAnalytics>(emptyAnalytics);
 
   if (loading) {
     return (
@@ -122,14 +112,14 @@ export default function AdminPage() {
               <Shield className="w-6 h-6 text-primary" aria-hidden />
               Admin Panel
             </h1>
-            <p className="text-label-sm text-on-surface-variant mt-space-xs">Disdukcapil Kota Semarang</p>
+            <p className="text-label-md text-on-surface-variant mt-space-xs">Disdukcapil Kota Semarang</p>
           </div>
           <nav className="flex-1 p-space-md space-y-space-xs overflow-y-auto" role="navigation" aria-label="Admin navigation">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`w-full flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-sm transition-colors ${
+                className={`w-full flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-md transition-colors ${
                   activeTab === tab.id
                     ? 'bg-primary text-on-primary shadow-card'
                     : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
@@ -149,7 +139,7 @@ export default function AdminPage() {
             ))}
           </nav>
           <div className="p-space-md border-t border-neutral-border">
-            <PiiWarning message="Area admin: akses terbatas untuk petugas berwenang. Aktivitas dicatat untuk audit." className="text-label-sm" />
+            <PiiWarning message="Area admin: akses terbatas untuk petugas berwenang. Aktivitas dicatat untuk audit." className="text-label-md" />
           </div>
         </aside>
 
@@ -162,7 +152,7 @@ export default function AdminPage() {
               <select
                 value={activeTab}
                 onChange={(e) => setActiveTab(e.target.value as typeof activeTab)}
-                className="px-space-md py-space-sm rounded-xl border border-neutral-border bg-surface text-on-surface text-label-sm"
+                className="min-h-touch rounded-xl border border-neutral-border bg-surface px-space-md py-space-sm text-label-md text-on-surface"
               >
                 {tabs.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
               </select>
@@ -196,7 +186,7 @@ export default function AdminPage() {
                         <p className="text-label-md text-on-surface-variant">Total Percakapan</p>
                         <p className="text-headline-display font-bold text-on-surface mt-space-xs">{analytics.totalChats.toLocaleString('id-ID')}</p>
                         {analytics.totalChats > 0 && (
-                          <p className="text-label-sm text-success mt-space-xs flex items-center gap-1">
+                          <p className="text-label-md text-success mt-space-xs flex items-center gap-1">
                             <TrendingUp className="w-4 h-4" aria-hidden />
                             Data 30 hari terakhir
                           </p>
@@ -213,11 +203,11 @@ export default function AdminPage() {
                         <p className="text-label-md text-on-surface-variant">Tingkat Terjawab</p>
                         <p className="text-headline-display font-bold text-on-surface mt-space-xs">{analytics.answeredRate}%</p>
                         {analytics.totalChats > 0 ? (
-                          <p className="text-label-sm text-on-surface-variant mt-space-xs flex items-center gap-1">
+                          <p className="text-label-md text-on-surface-variant mt-space-xs flex items-center gap-1">
                             {analytics.answeredCount} dari {analytics.totalChats} pertanyaan
                           </p>
                         ) : (
-                          <p className="text-label-sm text-on-surface-variant mt-space-xs">Belum ada data</p>
+                          <p className="text-label-md text-on-surface-variant mt-space-xs">Belum ada data</p>
                         )}
                       </div>
                       <div className="w-14 h-14 rounded-2xl bg-success/10 flex items-center justify-center">
@@ -233,7 +223,7 @@ export default function AdminPage() {
                         <p className="text-headline-display font-bold text-on-surface mt-space-xs">
                           {analytics.unansweredQuestions.filter(q => q.status === 'new').length + analytics.reports.filter(r => r.status === 'new').length}
                         </p>
-                        <p className="text-label-sm text-warning mt-space-xs">
+                        <p className="text-label-md text-warning mt-space-xs">
                           {analytics.unansweredQuestions.filter(q => q.status === 'new').length} soal + {analytics.reports.filter(r => r.status === 'new').length} laporan
                         </p>
                       </div>
@@ -263,7 +253,7 @@ export default function AdminPage() {
                         <div className="flex-1 min-w-0">
                           <p className="text-body-md font-medium text-on-surface truncate">{topic.topic}</p>
                         </div>
-                        <span className="px-space-md py-space-sm rounded-full bg-surface-container text-on-surface-variant text-label-sm font-medium">
+                        <span className="px-space-md py-space-sm rounded-full bg-surface-container text-on-surface-variant text-label-md font-medium">
                           {topic.count} pertanyaan
                         </span>
                         <Button variant="ghost" className="text-on-surface-variant hover:text-primary p-space-sm">
@@ -291,19 +281,19 @@ export default function AdminPage() {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Cari pertanyaan..."
-                        className="w-full pl-10 pr-space-md py-space-sm rounded-xl border border-neutral-border bg-surface text-on-surface placeholder-on-surface-variant text-label-md focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+                        className="min-h-touch w-full rounded-xl border border-neutral-border bg-surface py-space-sm pl-10 pr-space-md text-label-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed"
                         aria-label="Cari pertanyaan belum terjawab"
                       />
                     </div>
                     <select
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-                      className="px-space-md py-space-sm rounded-xl border border-neutral-border bg-surface text-on-surface text-label-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed whitespace-nowrap"
+                      className="min-h-touch rounded-xl border border-neutral-border bg-surface px-space-md py-space-sm text-label-md text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed"
                     >
                       <option value="all">Semua Status</option>
                       <option value="new">Baru</option>
-                      <option value="in-progress">Diproses</option>
-                      <option value="escalated">Eskalasi</option>
+                      <option value="reviewing">Sedang Ditinjau</option>
+                      <option value="done">Selesai</option>
                     </select>
                   </div>
                 </div>
@@ -324,18 +314,18 @@ export default function AdminPage() {
                         const Icon = cfg.icon;
                         return (
                           <li key={q.id} className="p-space-lg hover:bg-surface-container/50 transition-colors">
-                            <div className="flex gap-space-md">
+                            <div className="flex flex-col gap-space-sm sm:flex-row sm:gap-space-md">
                               <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center">
                                 <Icon className="w-5 h-5" style={{ color: `var(--${cfg.class.split('-')[0]})` }} aria-hidden />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between gap-space-md">
                                   <p className="text-body-md text-on-surface">{q.question}</p>
-                                  <span className={`px-space-sm py-space-xs rounded-full text-label-sm font-medium ${cfg.class} whitespace-nowrap flex-shrink-0`}>
+                                  <span className={`px-space-sm py-space-xs rounded-full text-label-md font-medium ${cfg.class} whitespace-nowrap flex-shrink-0`}>
                                     {cfg.label}
                                   </span>
                                 </div>
-                                <div className="mt-space-sm flex flex-wrap items-center gap-space-md text-label-sm text-on-surface-variant">
+                                <div className="mt-space-sm flex flex-wrap items-center gap-space-md text-label-md text-on-surface-variant">
                                   <span className="flex items-center gap-1">
                                     <MessageSquare className="w-3.5 h-3.5" aria-hidden />
                                     Muncul {q.count}x
@@ -346,7 +336,7 @@ export default function AdminPage() {
                                   </span>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-space-sm">
+                              <div className="flex flex-wrap items-center gap-space-sm">
                                 <Button variant="ghost" className="text-on-surface-variant hover:text-primary p-space-sm">
                                   <Eye className="w-4 h-4" aria-hidden />
                                   <span className="hidden sm:inline">Detail</span>
@@ -381,20 +371,19 @@ export default function AdminPage() {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Cari laporan..."
-                        className="w-full pl-10 pr-space-md py-space-sm rounded-xl border border-neutral-border bg-surface text-on-surface placeholder-on-surface-variant text-label-md focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed"
+                        className="min-h-touch w-full rounded-xl border border-neutral-border bg-surface py-space-sm pl-10 pr-space-md text-label-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed"
                         aria-label="Cari laporan jawaban keliru"
                       />
                     </div>
                     <select
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-                      className="px-space-md py-space-sm rounded-xl border border-neutral-border bg-surface text-on-surface text-label-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed whitespace-nowrap"
+                      className="min-h-touch rounded-xl border border-neutral-border bg-surface px-space-md py-space-sm text-label-md text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed"
                     >
                       <option value="all">Semua Status</option>
                       <option value="new">Baru</option>
-                      <option value="in-review">Sedang Ditinjau</option>
-                      <option value="reviewed">Ditinjau</option>
-                      <option value="resolved">Selesai</option>
+                      <option value="reviewing">Sedang Ditinjau</option>
+                      <option value="done">Selesai</option>
                     </select>
                   </div>
                 </div>
@@ -415,25 +404,25 @@ export default function AdminPage() {
                         const Icon = cfg.icon;
                         return (
                           <li key={r.id} className="p-space-lg hover:bg-surface-container/50 transition-colors">
-                            <div className="flex gap-space-md">
+                            <div className="flex flex-col gap-space-sm sm:flex-row sm:gap-space-md">
                               <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center">
                                 <Icon className="w-5 h-5" style={{ color: `var(--${cfg.class.split('-')[0]})` }} aria-hidden />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between gap-space-md">
                                   <p className="text-body-md text-on-surface">{r.reason || '(tanpa alasan)'}</p>
-                                  <span className={`px-space-sm py-space-xs rounded-full text-label-sm font-medium ${cfg.class} whitespace-nowrap flex-shrink-0`}>
+                                  <span className={`px-space-sm py-space-xs rounded-full text-label-md font-medium ${cfg.class} whitespace-nowrap flex-shrink-0`}>
                                     {cfg.label}
                                   </span>
                                 </div>
-                                <div className="mt-space-sm flex items-center gap-space-md text-label-sm text-on-surface-variant">
+                                <div className="mt-space-sm flex items-center gap-space-md text-label-md text-on-surface-variant">
                                   <span className="flex items-center gap-1">
                                     <Clock className="w-3.5 h-3.5" aria-hidden />
                                     {formatDate(r.created_at)}
                                   </span>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-space-sm">
+                              <div className="flex flex-wrap items-center gap-space-sm">
                                 <Button variant="ghost" className="text-on-surface-variant hover:text-primary p-space-sm">
                                   <Eye className="w-4 h-4" aria-hidden />
                                   <span className="hidden sm:inline">Tinjau</span>
@@ -444,7 +433,7 @@ export default function AdminPage() {
                                     <span className="hidden sm:inline">Proses</span>
                                   </Button>
                                 )}
-                                {r.status === 'in-review' && (
+                                {r.status === 'reviewing' && (
                                   <Button variant="ghost" className="text-success hover:text-success p-space-sm">
                                     <CheckCircle className="w-4 h-4" aria-hidden />
                                     <span className="hidden sm:inline">Selesai</span>
@@ -524,7 +513,7 @@ export default function AdminPage() {
                           <div className="flex-1 min-w-0">
                             <p className="text-body-md font-medium text-on-surface truncate">{topic.topic}</p>
                           </div>
-                          <span className="px-space-md py-space-sm rounded-full bg-surface-container text-on-surface-variant text-label-sm font-medium">
+                          <span className="px-space-md py-space-sm rounded-full bg-surface-container text-on-surface-variant text-label-md font-medium">
                             {topic.count} pertanyaan
                           </span>
                         </div>

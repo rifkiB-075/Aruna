@@ -148,7 +148,7 @@ export default function CekKebutuhanku() {
     <div className="w-full max-w-5xl mx-auto px-space-md lg:px-space-xl pt-space-lg pb-space-3xl">
       {/* Hero Header */}
       <div className="w-full text-center max-w-3xl mx-auto mb-space-xl">
-        <div className="inline-flex items-center gap-space-xs px-space-md py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm mb-space-md shadow-sm">
+        <div className="inline-flex items-center gap-space-xs px-space-md py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-md mb-space-md shadow-sm">
           <ClipboardList className="w-[18px] h-[18px]" />
           <span>Wizard Persiapan Berkas</span>
         </div>
@@ -181,7 +181,7 @@ export default function CekKebutuhanku() {
                   Membuat, mengganti, atau memperbarui KTP-el. Pilih untuk melihat checklist berkas sesuai situasi Anda.
                 </p>
               </div>
-              <div className="mt-space-md text-primary text-label-sm flex items-center gap-space-xs">
+              <div className="mt-space-md text-primary text-label-md flex items-center gap-space-xs">
                 <span>Mulai wizard</span>
                 <ArrowRight className="w-4 h-4" />
               </div>
@@ -286,7 +286,7 @@ export default function CekKebutuhanku() {
               <ol className="space-y-space-sm">
                 {result.steps.map((st, i) => (
                   <li key={i} className="flex gap-space-sm items-start">
-                    <span className="w-6 h-6 rounded-full bg-primary-container text-primary flex items-center justify-center text-label-sm font-bold flex-shrink-0">
+                    <span className="w-6 h-6 rounded-full bg-primary-container text-primary flex items-center justify-center text-label-md font-bold flex-shrink-0">
                       {i + 1}
                     </span>
                     <span className="text-body-md text-on-surface pt-0.5">{st}</span>
@@ -314,8 +314,8 @@ export default function CekKebutuhanku() {
             </ul>
           </div>
 
-          <div className="flex flex-wrap gap-space-sm">
-            <Button 
+          <div className="flex flex-wrap gap-space-sm print:hidden">
+            <Button
               onClick={() => window.print()}
               className="min-h-touch inline-flex items-center gap-space-sm"
             >

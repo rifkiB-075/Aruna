@@ -235,7 +235,7 @@ function ChoiceCard({ selected, onSelect, label, desc, icon: Icon }: ChoiceCardP
         />
       )}
       <span className="text-label-md font-semibold text-on-surface">{label}</span>
-      {desc && <span className="mt-space-xs flex-1 text-label-sm text-on-surface-variant">{desc}</span>}
+      {desc && <span className={`mt-space-xs flex-1 text-body-md text-on-surface-variant ${selected ? 'pr-space-lg' : ''}`}>{desc}</span>}
       {selected && <Check aria-hidden="true" className="absolute right-3 top-3 h-5 w-5 text-primary" />}
     </button>
   );
@@ -298,9 +298,9 @@ export default function CekKebutuhankuPage() {
 
   return (
     <div className="min-h-screen bg-page-bg">
-      <main className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
+      <div className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
         <header className="mb-space-xl">
-          <h1 className="text-headline-display font-bold text-on-surface">Cek Kebutuhanku</h1>
+          <h1 className="text-headline-display-mobile font-bold text-on-surface md:text-headline-display">Cek Kebutuhanku</h1>
           <p className="mt-space-sm text-body-lg text-on-surface-variant">
             Temukan syarat, biaya, dan waktu layanan kependudukan sesuai kebutuhan Anda.
           </p>
@@ -314,6 +314,9 @@ export default function CekKebutuhankuPage() {
 
         {/* Indikator langkah */}
         <div className="mb-space-xl">
+          <p className="mb-space-sm text-label-md font-semibold text-primary sm:hidden" aria-hidden="true">
+            Langkah {currentStep} dari {TOTAL_STEPS}: {STEP_LABELS[currentStep - 1]}
+          </p>
           <div
             className="h-1.5 overflow-hidden rounded-full bg-neutral-border"
             role="progressbar"
@@ -325,7 +328,10 @@ export default function CekKebutuhankuPage() {
           >
             <div className="h-full bg-primary transition-all duration-300" style={{ width: `${progress}%` }} />
           </div>
-          <ol className="mt-space-sm grid grid-cols-5 gap-space-xs text-center text-label-sm">
+          <ol
+            aria-label="Langkah-langkah Cek Kebutuhanku"
+            className="sr-only grid-cols-5 gap-space-xs text-center text-label-md sm:not-sr-only sm:mt-space-sm sm:grid"
+          >
             {STEP_LABELS.map((label, i) => {
               const stepNumber = i + 1;
               const isDone = stepNumber < currentStep;
@@ -336,14 +342,14 @@ export default function CekKebutuhankuPage() {
                   aria-current={isCurrent ? 'step' : undefined}
                   className={isCurrent || isDone ? 'font-semibold text-primary' : 'text-on-surface-variant'}
                 >
-                  <span className="block truncate">{label}</span>
+                  <span className="block break-words leading-tight">{label}</span>
                 </li>
               );
             })}
           </ol>
         </div>
 
-        <section className="rounded-2xl border border-neutral-border bg-surface p-space-xl shadow-card lg:p-space-2xl">
+        <section className="mx-auto max-w-4xl rounded-2xl border border-neutral-border bg-surface p-space-md shadow-card sm:p-space-lg lg:p-space-xl">
           {/* Langkah 1: Jenis Layanan */}
           {currentStep === 1 && (
             <div className="space-y-space-md">
@@ -380,7 +386,7 @@ export default function CekKebutuhankuPage() {
                   Jenis {selectedService?.label} apa yang dibutuhkan?
                 </p>
               </div>
-              <div role="radiogroup" aria-label="Pilih jenis dokumen" className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
+              <div role="radiogroup" aria-label="Pilih jenis dokumen" className="grid grid-cols-1 gap-space-md sm:grid-cols-2 lg:grid-cols-3">
                 {(documentTypes[service] ?? []).map((opt) => (
                   <ChoiceCard
                     key={opt.value}
@@ -401,7 +407,7 @@ export default function CekKebutuhankuPage() {
                 <h2 className="text-h2 font-semibold text-on-surface">Langkah 3 dari {TOTAL_STEPS}: Pilih Kecamatan</h2>
                 <p className="mt-space-xs text-body-md text-on-surface-variant">Di kecamatan mana Anda berdomisili?</p>
               </div>
-              <div role="radiogroup" aria-label="Pilih kecamatan" className="grid max-h-96 grid-cols-1 gap-space-sm overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+              <div role="radiogroup" aria-label="Pilih kecamatan" className="grid max-h-96 grid-cols-1 gap-space-md overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
                 {kecamatanList.map((kec) => (
                   <ChoiceCard
                     key={kec}
@@ -427,7 +433,7 @@ export default function CekKebutuhankuPage() {
                 <p className="mt-space-xs text-body-md text-on-surface-variant">Di kelurahan mana Anda berdomisili?</p>
               </div>
               {kelurahanOptions.length > 0 ? (
-                <div role="radiogroup" aria-label="Pilih kelurahan" className="grid max-h-96 grid-cols-1 gap-space-sm overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+                <div role="radiogroup" aria-label="Pilih kelurahan" className="grid max-h-96 grid-cols-1 gap-space-md overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
                   {kelurahanOptions.map((kel) => (
                     <ChoiceCard
                       key={kel}
@@ -556,7 +562,7 @@ export default function CekKebutuhankuPage() {
             </button>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

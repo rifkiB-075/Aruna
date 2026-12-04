@@ -78,6 +78,7 @@ export function getLLM(): LLMProvider {
             provider === "openrouter"
               ? parseModelList(env.OPENROUTER_FALLBACK_MODELS)
               : undefined,
+          disableReasoning: provider === "openrouter" ? env.AI_DISABLE_REASONING : false,
         });
         break;
       case "gemini":

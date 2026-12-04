@@ -21,6 +21,7 @@
     "eval:rag": "tsx src/scripts/eval-rag.ts"
   },
   "dependencies": {
+    "@radix-ui/react-dropdown-menu": "^2.2.1",
     "@supabase/ssr": "^0.5.0",
     "@supabase/supabase-js": "^2.45.0",
     "class-variance-authority": "^0.7.0",
@@ -47,6 +48,8 @@
     "@playwright/test": "^1.48.0",
     "@secretlint/secretlint-rule-pattern": "^13.1.0",
     "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
@@ -55,6 +58,7 @@
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.0.0",
     "eslint-plugin-jsx-a11y": "^6.10.0",
+    "jsdom": "^31.0.1",
     "postcss": "^8.4.47",
     "secretlint": "^13.1.0",
     "tailwindcss": "^3.4.14",

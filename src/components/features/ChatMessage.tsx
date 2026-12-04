@@ -3,26 +3,24 @@
 import ReactMarkdown from 'react-markdown';
 import rehypeSanitize from 'rehype-sanitize';
 import { Bot, User } from 'lucide-react';
-import type { Citation } from './CitationList';
+import { ReportButton } from '@/components/report-button';
+import { CitationList, type Citation } from './CitationList';
 
 interface ChatMessageProps {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   createdAt: string;
-  citations?: Citation[]; // TODO: extract from content and pass as prop
+  citations?: Citation[];
+  chatEventId?: string;
+  status?: string;
+  onReport?: (reason: string) => Promise<void>;
 }
 
 /**
  * Whitelist elemen markdown yang diizinkan:
- * - paragraf (p)
- * - tebal (strong)
- * - miring (em)
- * - daftar bernomor (ol > li)
- * - daftar berpoin (ul > li)
- * - tautan (a) dengan rel="noopener noreferrer"
- * 
- * Tidak diizinkan: gambar, HTML mentah
+ * paragraf, tebal, miring, daftar, tautan, kode, tabel, dan sitasi.
+ * Gambar serta HTML mentah tetap ditolak oleh rehype-sanitize.
  */
 const markdownComponents = {
   a: ({ href, children }: { href?: string; children?: React.ReactNode }) => {
@@ -30,101 +28,174 @@ const markdownComponents = {
     return (
       <a
         href={href}
+        target="_blank"
         rel="noopener noreferrer"
-        className="text-primary underline hover:text-primary-hover focus:outline-none focus:ring-2 focus:ring-primary rounded"
+        className="rounded text-primary underline underline-offset-2 hover:text-primary-hover focus:outline-none focus:ring-2 focus:ring-primary"
       >
         {children}
       </a>
     );
   },
   p: ({ children }: { children?: React.ReactNode }) => (
-    <p className="text-body-lg leading-[30px] text-on-surface mb-3 last:mb-0 max-w-[70ch]">{children}</p>
+    <p className="mb-space-sm max-w-[70ch] break-words text-body-lg text-on-surface last:mb-0">{children}</p>
   ),
   ul: ({ children }: { children?: React.ReactNode }) => (
-    <ul className="list-disc pl-6 mb-3 space-y-2">{children}</ul>
+    <ul className="mb-space-sm list-disc space-y-space-xs pl-space-lg">{children}</ul>
   ),
   ol: ({ children }: { children?: React.ReactNode }) => (
-    <ol className="list-decimal pl-6 mb-3 space-y-2">{children}</ol>
+    <ol className="mb-space-sm list-decimal space-y-space-xs pl-space-lg">{children}</ol>
   ),
   li: ({ children }: { children?: React.ReactNode }) => (
-    <li className="text-body-lg leading-[30px] text-on-surface pl-1">{children}</li>
+    <li className="break-words pl-space-xs text-body-lg leading-relaxed text-on-surface">{children}</li>
   ),
   strong: ({ children }: { children?: React.ReactNode }) => (
     <strong className="font-semibold text-on-surface">{children}</strong>
   ),
-  em: ({ children }: { children?: React.ReactNode }) => (
-    <em className="italic">{children}</em>
+  em: ({ children }: { children?: React.ReactNode }) => <em className="italic">{children}</em>,
+  blockquote: ({ children }: { children?: React.ReactNode }) => (
+    <blockquote className="my-space-sm border-l-4 border-primary-fixed-dim pl-space-md text-body-lg text-on-surface-variant">
+      {children}
+    </blockquote>
   ),
-  // Render citation markers as superscript chips
+  pre: ({ children }: { children?: React.ReactNode }) => (
+    <pre className="my-space-sm max-w-full overflow-x-auto rounded-lg bg-surface-container-low p-space-md text-body-md text-on-surface">
+      {children}
+    </pre>
+  ),
+  code: ({ className, children }: { className?: string; children?: React.ReactNode }) => {
+    const isFenced = className?.includes('language-') ?? false;
+    const codeClass = isFenced
+      ? 'bg-transparent p-0 text-body-md text-on-surface'
+      : 'rounded bg-surface-container px-1 py-0.5 text-body-lg text-on-surface [overflow-wrap:anywhere]';
+    return (
+      <code className={`${codeClass} ${className ?? ''}`}>
+        {children}
+      </code>
+    );
+  },
+  table: ({ children }: { children?: React.ReactNode }) => (
+    <div className="my-space-sm w-full overflow-x-auto rounded-lg border border-outline-variant">
+      <table className="w-full min-w-[32rem] border-collapse text-body-md text-on-surface">{children}</table>
+    </div>
+  ),
+  th: ({ children }: { children?: React.ReactNode }) => (
+    <th className="border-b border-outline-variant bg-surface-container p-space-sm text-left font-semibold">
+      {children}
+    </th>
+  ),
+  td: ({ children }: { children?: React.ReactNode }) => (
+    <td className="border-b border-outline-variant p-space-sm align-top [overflow-wrap:anywhere]">{children}</td>
+  ),
   sup: ({ children }: { children?: React.ReactNode }) => {
     const text = String(children);
     if (/^\[\d+(?:,\s*\d+)*\]$/.test(text)) {
       return (
-        <sup className="text-xs text-on-surface-variant bg-surface-container px-1 py-0.5 rounded ml-0.5 align-super">
+        <sup className="ml-0.5 rounded bg-surface-container px-1 py-0.5 align-super text-label-md leading-none text-on-surface-variant">
           {children}
         </sup>
       );
     }
-    return <sup className="text-body-lg align-super">{children}</sup>;
+    return <sup className="align-super text-body-lg">{children}</sup>;
   },
 };
 
-export function ChatMessage({ id, role, content, createdAt, citations = [] }: ChatMessageProps) {
+function collectCitationMarkers(content: string): string[] {
+  const matches = content.match(/\[\d+(?:\s*,\s*\d+)*\]/g) ?? [];
+  return [...new Set(matches)];
+}
+
+function dateKey(date: Date): string {
+  return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+}
+
+/** Format waktu chat: "08:22 WIB", atau tanggal lengkap bila bukan hari ini. */
+function formatTimestamp(date: Date): string {
+  const clock = date.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Jakarta',
+  });
+  if (dateKey(date) === dateKey(new Date())) return `${clock} WIB`;
+
+  const day = date.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  });
+  return `${day}, ${clock} WIB`;
+}
+
+export function ChatMessage({
+  id,
+  role,
+  content,
+  createdAt,
+  citations = [],
+  status,
+  onReport,
+}: ChatMessageProps) {
   const isUser = role === 'user';
+  const bubbleWidth = isUser
+    ? 'max-w-[min(85%,32rem)] sm:max-w-[min(75%,32rem)]'
+    : 'max-w-[min(100%,46rem)]';
+  const time = new Date(createdAt);
+  const timeLabel = Number.isNaN(time.getTime()) ? '' : formatTimestamp(time);
 
   return (
-    <div
-      className={`flex gap-space-md ${isUser ? 'justify-end' : 'justify-start'}`}
+    <article
       id={id}
-      role="article"
+      className={`flex w-full gap-space-sm ${isUser ? 'justify-end' : 'justify-start'}`}
       aria-label={isUser ? 'Pesan Anda' : 'Jawaban asisten AI'}
     >
       {!isUser && (
-        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0" aria-hidden="true">
-          <Bot className="w-5 h-5 text-on-primary" />
+        <div
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary"
+          aria-hidden="true"
+        >
+          <Bot className="h-5 w-5 text-on-primary" />
         </div>
       )}
       <div
-        className={`
-          px-space-md py-space-sm rounded-xl max-w-[75%]
-          ${isUser 
-            ? 'bg-primary text-on-primary' 
-            : 'bg-surface-container text-on-surface'
-          }
-        `}
+        className={`min-w-0 ${bubbleWidth} rounded-xl px-space-md py-space-sm break-words [overflow-wrap:anywhere] ${
+          isUser ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface'
+        }`}
       >
         {isUser ? (
-          <p className="text-body-lg whitespace-pre-wrap">{content}</p>
+          <p className="whitespace-pre-wrap text-body-lg">{content}</p>
         ) : (
-          <div className="prose prose-sm max-w-none">
-            <ReactMarkdown
-              rehypePlugins={[rehypeSanitize]}
-              components={markdownComponents}
-            >
-              {content}
-            </ReactMarkdown>
-            {/* Render sitasi manual dari konten - hanya jika lengkap dan tidak terpotong */}
-            {!citations.length && (
-              (() => {
-                // Cek apakah ada sitasi yang lengkap di konten (tidak terpotong)
-                // Sitasi valid: [n] atau [n, m] dengan penutup ]
-                const fullCitationMatch = content.match(/\[\d+(?:,\s*\d+)*\](?!\w)/);
-                return fullCitationMatch ? (
-                  <sup className="text-xs text-on-surface-variant ml-1">
-                    {fullCitationMatch[0]}
-                  </sup>
-                ) : null;
-              })()
+          <>
+            <div className="[&_li]:text-body-lg [&_p]:text-body-lg">
+              <ReactMarkdown rehypePlugins={[rehypeSanitize]} components={markdownComponents}>
+                {content}
+              </ReactMarkdown>
+            </div>
+            {status === 'answered' && (
+              <CitationList citations={citations} markers={collectCitationMarkers(content)} />
             )}
-          </div>
+            <div className="mt-space-sm border-t border-outline-variant pt-space-xs">
+              <ReportButton onSubmit={onReport} />
+            </div>
+          </>
+        )}
+        {timeLabel && (
+          <time
+            dateTime={createdAt}
+            className={`mt-space-xs block text-label-md ${isUser ? 'text-on-primary' : 'text-on-surface-variant'}`}
+          >
+            {timeLabel}
+          </time>
         )}
       </div>
       {isUser && (
-        <div className="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center shrink-0" aria-hidden="true">
-          <User className="w-5 h-5 text-on-surface-variant" />
+        <div
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container-high"
+          aria-hidden="true"
+        >
+          <User className="h-5 w-5 text-on-surface-variant" />
         </div>
       )}
-      {/* CitationList untuk data terstruktur (bukan tugas ini) */}
-    </div>
+    </article>
   );
 }

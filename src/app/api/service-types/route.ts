@@ -1,4 +1,4 @@
-import { requireRole } from "@/modules/auth";
+import { requireRoleForApi } from "@/modules/auth";
 import { createClient } from "@/lib/db";
 import { NextRequest } from "next/server";
 
@@ -7,7 +7,7 @@ import { NextRequest } from "next/server";
  */
 export async function GET(_req: NextRequest) {
   try {
-    await requireRole(["editor", "reviewer", "super_admin"]);
+    await requireRoleForApi(["editor", "reviewer", "super_admin"]);
 
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -21,7 +21,12 @@ export async function GET(_req: NextRequest) {
 
     return Response.json({ serviceTypes: data });
   } catch (error) {
-    console.error("Service types error:", error);
+    if (error instanceof Response) return error;
+    console.error("Service types error:", {
+      path: _req.nextUrl.pathname,
+      method: _req.method,
+      error,
+    });
     return Response.json({ error: "Internal server error" }, { status: 500 });
   }
 }

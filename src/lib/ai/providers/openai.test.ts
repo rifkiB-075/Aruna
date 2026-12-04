@@ -81,6 +81,89 @@ describe("OpenAILLMAdapter dengan OpenRouter", () => {
     expect(body.model).toBeUndefined();
   });
 
+  it("mematikan reasoning bila diminta agar token tidak habis untuk berpikir", async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(
+          JSON.stringify({
+            model: "nvidia/nemotron-3.5-lightning:free",
+            choices: [{ message: { content: "Jawaban [1]" }, finish_reason: "stop" }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const adapter = new OpenAILLMAdapter({
+      apiKey: "test-key",
+      model: "nvidia/nemotron-3.5-lightning:free",
+      baseURL: "https://openrouter.ai/api/v1",
+      disableReasoning: true,
+    });
+
+    await adapter.generate(INPUT);
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    expect(body.reasoning).toEqual({ enabled: false });
+  });
+
+  it("tidak mengirim parameter reasoning bila tidak diminta", async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(
+          JSON.stringify({
+            model: "google/gemma-4-26b-a4b-it:free",
+            choices: [{ message: { content: "Jawaban [1]" }, finish_reason: "stop" }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const adapter = new OpenAILLMAdapter({
+      apiKey: "test-key",
+      model: "google/gemma-4-26b-a4b-it:free",
+      baseURL: "https://openrouter.ai/api/v1",
+    });
+
+    await adapter.generate(INPUT);
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    expect(body.reasoning).toBeUndefined();
+  });
+
+  it("membaca pemakaian token termasuk token reasoning", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async (_input: RequestInfo | URL, _init?: RequestInit) =>
+          new Response(
+            JSON.stringify({
+              model: "liquid/lfm-3-1.7b:free",
+              choices: [{ message: { content: "" }, finish_reason: "length" }],
+              usage: {
+                completion_tokens: 1000,
+                completion_tokens_details: { reasoning_tokens: 1000 },
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          )
+      )
+    );
+
+    const adapter = new OpenAILLMAdapter({
+      apiKey: "test-key",
+      model: "liquid/lfm-3-1.7b:free",
+      baseURL: "https://openrouter.ai/api/v1",
+    });
+
+    const output = await adapter.generate(INPUT);
+    expect(output.finishReason).toBe("length");
+    expect(output.usage).toEqual({ completionTokens: 1000, reasoningTokens: 1000 });
+  });
+
   it("meneruskan pesan error JSON dari provider", async () => {
     vi.stubGlobal(
       "fetch",

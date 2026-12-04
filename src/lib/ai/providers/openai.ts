@@ -15,6 +15,13 @@ export interface OpenAIAdapterConfig {
    * down/rate-limited. Hanya kirim model gratis (`:free`) agar tidak tertagih.
    */
   fallbackModels?: string[];
+  /**
+   * Kirim `reasoning: { enabled: false }` (khusus OpenRouter). Model reasoning
+   * memakai `max_tokens` untuk token berpikir sehingga jawaban bisa kosong
+   * dengan `finish_reason: "length"`. Hanya aktifkan bila semua model yang
+   * dipakai tidak mewajibkan reasoning (model wajib menolak dengan HTTP 400).
+   */
+  disableReasoning?: boolean;
 }
 
 interface ProviderError {
@@ -36,6 +43,10 @@ interface ChatCompletionResponse {
     delta?: { content?: string | null };
     finish_reason?: string;
   }>;
+  usage?: {
+    completion_tokens?: number;
+    completion_tokens_details?: { reasoning_tokens?: number };
+  };
   error?: ProviderError | string;
 }
 
@@ -104,6 +115,7 @@ export class OpenAILLMAdapter implements LLMProvider {
   private readonly baseURL: string;
   private readonly extraHeaders: Record<string, string>;
   private readonly fallbackModels: string[];
+  private readonly disableReasoning: boolean;
 
   constructor(config: OpenAIAdapterConfig) {
     this.apiKey = config.apiKey;
@@ -111,6 +123,7 @@ export class OpenAILLMAdapter implements LLMProvider {
     this.baseURL = config.baseURL ?? "https://api.openai.com/v1";
     this.extraHeaders = config.extraHeaders ?? {};
     this.fallbackModels = config.fallbackModels ?? [];
+    this.disableReasoning = config.disableReasoning ?? false;
   }
 
   private headers(): Record<string, string> {
@@ -142,6 +155,7 @@ export class OpenAILLMAdapter implements LLMProvider {
     }
 
     if (stream) body.stream = true;
+    if (this.disableReasoning) body.reasoning = { enabled: false };
     return body;
   }
 
@@ -173,6 +187,12 @@ export class OpenAILLMAdapter implements LLMProvider {
         text: choice?.message?.content ?? "",
         model: data.model ?? this.model,
         finishReason: choice?.finish_reason,
+        usage: data.usage
+          ? {
+              completionTokens: data.usage.completion_tokens ?? 0,
+              reasoningTokens: data.usage.completion_tokens_details?.reasoning_tokens ?? 0,
+            }
+          : undefined,
       };
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {

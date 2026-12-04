@@ -1,4 +1,4 @@
-import { requireRole } from "@/modules/auth";
+import { requireRoleForApi } from "@/modules/auth";
 import { ingestDocument } from "@/modules/knowledge";
 import { getAdminClient } from "@/lib/db";
 import { NextRequest } from "next/server";
@@ -12,18 +12,18 @@ import { uploadSchema } from "@/modules/ingestion/validation";
 export async function POST(req: NextRequest) {
   let user;
   try {
-    user = await requireRole(["editor"]);
+    user = await requireRoleForApi(["editor"]);
   } catch (error) {
-    // Next.js redirect() throws a special error that should not be caught
-    const redirectError = error as Error & { digest?: string };
-    if (redirectError.digest?.startsWith("NEXT_REDIRECT")) {
-      throw error;
+    if (error instanceof Response) {
+      if (error.status === 403) {
+        return Response.json(
+          { error: "Hanya editor yang boleh mengunggah dokumen." },
+          { status: 403 }
+        );
+      }
+      return error;
     }
-    // For other auth errors, return 401/403
-    return Response.json(
-      { error: "Unauthorized" },
-      { status: 401 }
-    );
+    throw error;
   }
 
   try {

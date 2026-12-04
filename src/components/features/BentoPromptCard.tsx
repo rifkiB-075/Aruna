@@ -1,5 +1,4 @@
-'use client';
-
+import Link from 'next/link';
 import {
   ArrowRight,
   MessageSquare,
@@ -11,6 +10,7 @@ import {
   ClipboardCheck,
   Flame,
 } from 'lucide-react';
+import { buildChatPromptHref } from './prompt-link';
 
 const iconMap = {
   CreditCard,
@@ -54,25 +54,14 @@ export function BentoPromptCard({
     small: 'lg:col-span-3',
   };
 
-  const handleClick = () => {
-    if (variant === 'button') {
-      // ponytail: apply prompt ke ChatDock atau redirect ke /chat?q=
-      alert(`Demo: "${prompt}"`);
-    }
-  };
-
-  const Component = variant === 'link' && href ? 'a' : 'button';
-  const props =
-    variant === 'link' && href
-      ? { href }
-      : { type: 'button' as const, onClick: handleClick };
+  const targetHref = variant === 'link' && href ? href : buildChatPromptHref(prompt);
 
   const Icon = iconMap[iconName];
   const BadgeIcon = badge?.iconName ? iconMap[badge.iconName] : undefined;
 
   return (
-    <Component
-      {...props}
+    <Link
+      href={targetHref}
       className={`
         ${sizeClasses[size]}
         bg-surface rounded-xl p-space-lg text-left shadow-sm
@@ -86,7 +75,7 @@ export function BentoPromptCard({
         {/* Header with badge & arrow */}
         <div className="flex items-center justify-between gap-space-sm mb-space-sm">
           {badge && (
-            <span className="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-md bg-secondary-fixed text-on-secondary-fixed text-label-sm font-semibold">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary-fixed px-space-sm py-1 text-label-md font-semibold text-on-secondary-fixed">
               {BadgeIcon && <BadgeIcon className="w-4 h-4" />}
               {badge.label}
             </span>
@@ -117,10 +106,10 @@ export function BentoPromptCard({
       </div>
 
       {/* CTA footer */}
-      <div className="mt-space-md pt-space-xs flex items-center gap-space-xs text-primary text-label-sm">
+      <div className="mt-space-md flex items-center gap-space-xs pt-space-xs text-label-md text-primary">
         <span>{ctaLabel}</span>
         {variant === 'link' ? <ExternalLink className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
       </div>
-    </Component>
+    </Link>
   );
 }

@@ -17,7 +17,11 @@ export interface LLMAttemptLog {
   attempt: number;
   durationMs: number;
   finishReason?: string;
+  /** Model yang benar-benar menjawab (router OpenRouter bisa memilih model lain). */
+  model?: string;
   textLength: number;
+  /** Token berpikir yang ikut memakan maxTokens (model reasoning). */
+  reasoningTokens?: number;
   hasError: boolean;
   errorType?: string;
 }
@@ -48,7 +52,14 @@ export interface ChatDiagnosticLog {
   retrieval: RetrievalLog;
   llmAttempts: LLMAttemptLog[];
   validation: ValidationLog;
-  finalStatus: "answered" | "fallback_skor_rendah" | "fallback_validasi" | "gangguan";
+  finalStatus:
+    | "answered"
+    | "fallback_skor_rendah"
+    | "fallback_validasi"
+    | "fallback_injeksi"
+    | "fallback_di_luar_cakupan"
+    | "fallback_kontradiksi"
+    | "gangguan";
   finalReason: string;
   totalDurationMs: number;
 }

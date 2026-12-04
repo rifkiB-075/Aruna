@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getEmbedder } from "@/lib/ai/gateway";
 import { getServerEnv } from "@/lib/config/env";
+import { getAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Retrieval: filter sumber aktif + berlaku, ambang relevansi.
@@ -18,6 +19,21 @@ export interface RetrievalChunk {
 export interface RetrievalResult {
   chunks: RetrievalChunk[];
   sourceIds: string[];
+}
+
+/** Metadata sumber untuk dirender UI, bukan disisipkan ke teks jawaban. */
+export interface SourceCitation {
+  title: string;
+  section?: string;
+  effectiveDate: string;
+  url?: string;
+}
+
+interface SourceRow {
+  id: string;
+  title: string;
+  source_url: string | null;
+  effective_date: string;
 }
 
 /**
@@ -69,6 +85,42 @@ export async function retrieveChunks(
   const sourceIds = [...new Set(chunks.map((c) => c.sourceId))];
 
   return { chunks, sourceIds };
+}
+
+/**
+ * Ambil metadata sumber aktif untuk sitasi terstruktur.
+ * Gagal mengambil metadata tidak boleh menggagalkan jawaban.
+ */
+export async function getSourceCitations(
+  sourceIds: string[]
+): Promise<SourceCitation[]> {
+  if (sourceIds.length === 0) return [];
+
+  try {
+    const client = getAdminClient();
+    const { data, error } = await client
+      .from("sources")
+      .select("id, title, source_url, effective_date")
+      .in("id", sourceIds);
+
+    if (error || !data) {
+      console.error("Gagal membaca metadata sumber:", error?.message);
+      return [];
+    }
+
+    const rows = data as unknown as SourceRow[];
+    return rows.map((row) => ({
+      title: row.title,
+      effectiveDate: row.effective_date,
+      ...(row.source_url ? { url: row.source_url } : {}),
+    }));
+  } catch (error) {
+    console.error(
+      "Gagal membaca metadata sumber:",
+      error instanceof Error ? error.message : String(error)
+    );
+    return [];
+  }
 }
 
 /**

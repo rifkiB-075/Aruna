@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 import { LayoutSwitcher } from "@/components/features/LayoutSwitcher";
 import { getSessionInfo } from "@/modules/auth";
@@ -15,6 +16,12 @@ export const metadata: Metadata = {
     "Portal untuk sosialisasi dan edukasi layanan administrasi kependudukan. Pengajuan dokumen dilakukan melalui kanal resmi Disdukcapil.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#004356",
+};
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await getSessionInfo();
 
@@ -28,6 +35,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           {children}
         </LayoutSwitcher>
+        <Toaster
+          position="top-center"
+          richColors
+          closeButton
+          toastOptions={{ className: "max-w-[calc(100vw-2rem)] text-body-md" }}
+        />
       </body>
     </html>
   );

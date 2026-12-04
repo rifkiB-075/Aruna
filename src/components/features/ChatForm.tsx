@@ -42,54 +42,66 @@ export function ChatForm() {
 
   return (
     <div className="space-y-4">
-      <p className="text-body text-neutral-700">Jawaban dari asisten AI berdasarkan sumber resmi. Jangan tulis NIK atau data pribadi.</p>
+      <p className="text-body-md text-on-surface-variant">
+        Jawaban dari asisten AI berdasarkan sumber resmi. Jangan tulis NIK atau data pribadi.
+      </p>
       {!hasConsent && (
-        <div className="rounded-md border border-warning-300 bg-warning-50 p-3 text-body-sm text-warning-800">
+        <div className="rounded-md border border-secondary-fixed-dim bg-secondary-fixed p-space-md text-body-md text-on-secondary-fixed-variant">
           ⚠️ Setujui pemberitahuan privasi di bawah untuk menggunakan chatbot.
         </div>
       )}
       <div>
-        <label htmlFor="question" className="mb-2 block text-body-lg font-semibold">Pertanyaan Anda</label>
+        <label htmlFor="question" className="mb-space-xs block text-label-md font-semibold text-on-surface">
+          Pertanyaan Anda
+        </label>
         <textarea
           id="question"
           aria-describedby="pii-warning"
-          className="min-h-32 w-full rounded-md border border-neutral-700 p-3 text-body-lg"
+          className="min-h-[8rem] w-full resize-y rounded-md border border-neutral-border bg-surface p-space-md text-body-lg text-on-surface focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
           maxLength={1000}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
         />
         <PiiWarning />
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex min-h-touch items-center gap-space-sm">
         <input
           type="checkbox"
           id="simple-mode"
           checked={simpleLanguage}
           onChange={(e) => setSimpleLanguage(e.target.checked)}
-          className="h-4 w-4 rounded border-neutral-700"
+          className="h-5 w-5 shrink-0 rounded border-neutral-border accent-primary"
         />
-        <label htmlFor="simple-mode" className="text-body cursor-pointer">
+        <label htmlFor="simple-mode" className="cursor-pointer text-body-md text-on-surface">
           Mode Bahasa Sederhana (untuk warga awam)
         </label>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex min-h-touch items-center gap-space-sm">
         <input
           type="checkbox"
           id="javanese-mode"
           checked={javaneseMode}
           onChange={(e) => setJavaneseMode(e.target.checked)}
-          className="h-4 w-4 rounded border-neutral-700"
+          className="h-5 w-5 shrink-0 rounded border-neutral-border accent-primary"
         />
-        <label htmlFor="javanese-mode" className="text-body cursor-pointer">
+        <label htmlFor="javanese-mode" className="cursor-pointer text-body-md text-on-surface">
           Mode Bahasa Jawa (terjemahan bantuan AI)
         </label>
       </div>
-      <Button onClick={submit} disabled={loading || question.trim().length === 0 || !hasConsent}>
+      <Button
+        onClick={submit}
+        disabled={loading || question.trim().length === 0 || !hasConsent}
+        className="w-full sm:w-auto"
+      >
         {loading ? "Memproses..." : "Tanya asisten"}
       </Button>
       <div aria-live="polite">
-        {error && <p className="text-danger-700">{error}</p>}
-        {result?.piiWarning && <p className="text-warning-700">Pesan Anda tampak berisi data pribadi. Kami tidak memprosesnya dan tidak menyimpannya.</p>}
+        {error && <p className="text-body-md text-error">{error}</p>}
+        {result?.piiWarning && (
+          <p className="text-body-md text-warning">
+            Pesan Anda tampak berisi data pribadi. Kami tidak memprosesnya dan tidak menyimpannya.
+          </p>
+        )}
         {result?.status === "fallback" && <FallbackNotice channel={result.channel} />}
       </div>
     </div>
