@@ -6,24 +6,16 @@ import {
   MessageSquare, TrendingUp, AlertTriangle, 
   Clock, Search, Eye, 
   CheckCircle, 
-  BarChart3, PieChart, Activity, Shield
+  BarChart3, Activity, Shield
 } from 'lucide-react';
 import { ScopeNotice } from '@/components/features/ScopeNotice';
 import { PiiWarning } from '@/components/features/PiiWarning';
 import { NewChatButton } from '@/components/features/NewChatButton';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
+import type { AdminAnalytics, ReportStatus } from '@/modules/analytics';
 
-interface Analytics {
-  totalChats: number;
-  answeredCount: number;
-  unansweredCount: number;
-  answeredRate: number;
-  topTopics: Array<{ topic: string; count: number }>;
-  unansweredQuestions: Array<{ id: string; question: string; count: number; created_at: string; status: string }>;
-  reports: Array<{ id: string; reason: string; status: string; created_at: string }>;
-}
-
-const emptyAnalytics: Analytics = {
+const emptyAnalytics: AdminAnalytics = {
   totalChats: 0,
   answeredCount: 0,
   unansweredCount: 0,
@@ -33,13 +25,10 @@ const emptyAnalytics: Analytics = {
   reports: [],
 };
 
-const statusConfig = {
+const statusConfig: Record<ReportStatus, { label: string; class: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>> }> = {
   new: { label: 'Baru', class: 'bg-blue-100 text-blue-700', icon: AlertTriangle },
-  'in-progress': { label: 'Diproses', class: 'bg-yellow-100 text-yellow-700', icon: Clock },
-  escalated: { label: 'Eskalasi', class: 'bg-red-100 text-red-700', icon: Shield },
-  reviewed: { label: 'Ditinjau', class: 'bg-purple-100 text-purple-700', icon: Eye },
-  'in-review': { label: 'Sedang Ditinjau', class: 'bg-orange-100 text-orange-700', icon: Clock },
-  resolved: { label: 'Selesai', class: 'bg-green-100 text-green-700', icon: CheckCircle },
+  reviewing: { label: 'Sedang Ditinjau', class: 'bg-orange-100 text-orange-700', icon: Clock },
+  done: { label: 'Selesai', class: 'bg-green-100 text-green-700', icon: CheckCircle },
 };
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -48,7 +37,7 @@ export default function AdminPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'overview' | 'unanswered' | 'reports' | 'analytics'>('overview');
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'new' | 'in-progress' | 'escalated' | 'reviewed' | 'in-review' | 'resolved'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | ReportStatus>('all');
   const [role, setRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -57,6 +46,7 @@ export default function AdminPage() {
       .then(res => res.json())
       .then(data => {
         if (!data.role || !['reviewer', 'super_admin'].includes(data.role)) {
+          toast.info('Dashboard statistik hanya untuk Reviewer/Super Admin.');
           router.push('/admin/sources');
         }
         setRole(data.role);
@@ -81,7 +71,7 @@ export default function AdminPage() {
       .finally(() => setLoading(false));
   }, [router]);
 
-  const [analytics, setAnalytics] = useState<Analytics>(emptyAnalytics);
+  const [analytics, setAnalytics] = useState<AdminAnalytics>(emptyAnalytics);
 
   if (loading) {
     return (
@@ -114,10 +104,51 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-page-bg">
-      <div className="mx-auto w-full max-w-7xl px-gutter-mobile py-space-lg sm:px-gutter">
+      <div className="flex">
+        {/* Admin Sidebar (simplified for admin layout) */}
+        <aside className="hidden lg:flex lg:w-64 flex-col bg-surface border-r border-neutral-border min-h-screen">
+          <div className="p-space-lg border-b border-neutral-border">
+            <h1 className="text-label-lg font-bold text-on-surface flex items-center gap-space-sm">
+              <Shield className="w-6 h-6 text-primary" aria-hidden />
+              Admin Panel
+            </h1>
+            <p className="text-label-md text-on-surface-variant mt-space-xs">Disdukcapil Kota Semarang</p>
+          </div>
+          <nav className="flex-1 p-space-md space-y-space-xs overflow-y-auto" role="navigation" aria-label="Admin navigation">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                className={`w-full flex items-center gap-space-sm px-space-md py-space-sm rounded-xl font-label-md text-label-md transition-colors ${
+                  activeTab === tab.id
+                    ? 'bg-primary text-on-primary shadow-card'
+                    : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                }`}
+                aria-current={activeTab === tab.id ? 'page' : undefined}
+              >
+                <tab.icon className="w-5 h-5 flex-shrink-0" aria-hidden />
+                <span className="flex-1 text-left">{tab.label}</span>
+                {tab.count !== null && tab.count > 0 && (
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                    activeTab === tab.id ? 'bg-on-primary/20 text-on-primary' : 'bg-primary/10 text-primary'
+                  }`}>
+                    {tab.count > 99 ? '99+' : tab.count}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
+          <div className="p-space-md border-t border-neutral-border">
+            <PiiWarning message="Area admin: akses terbatas untuk petugas berwenang. Aktivitas dicatat untuk audit." className="text-label-md" />
+          </div>
+        </aside>
+
+        {/* Main Content */}
+        <main className="flex-1 lg:ml-0 overflow-y-auto">
+          <div className="mx-auto max-w-7xl px-gutter py-space-xl lg:px-space-xl">
             {/* Mobile Header */}
             <div className="lg:hidden mb-space-lg flex items-center justify-between">
-              <h1 className="text-h2 font-bold text-on-surface">Admin Panel</h1>
+              <h1 className="text-headline-lg font-bold text-on-surface">Admin Panel</h1>
               <select
                 value={activeTab}
                 onChange={(e) => setActiveTab(e.target.value as typeof activeTab)}
@@ -261,8 +292,8 @@ export default function AdminPage() {
                     >
                       <option value="all">Semua Status</option>
                       <option value="new">Baru</option>
-                      <option value="in-progress">Diproses</option>
-                      <option value="escalated">Eskalasi</option>
+                      <option value="reviewing">Sedang Ditinjau</option>
+                      <option value="done">Selesai</option>
                     </select>
                   </div>
                 </div>
@@ -351,9 +382,8 @@ export default function AdminPage() {
                     >
                       <option value="all">Semua Status</option>
                       <option value="new">Baru</option>
-                      <option value="in-review">Sedang Ditinjau</option>
-                      <option value="reviewed">Ditinjau</option>
-                      <option value="resolved">Selesai</option>
+                      <option value="reviewing">Sedang Ditinjau</option>
+                      <option value="done">Selesai</option>
                     </select>
                   </div>
                 </div>
@@ -403,7 +433,7 @@ export default function AdminPage() {
                                     <span className="hidden sm:inline">Proses</span>
                                   </Button>
                                 )}
-                                {r.status === 'in-review' && (
+                                {r.status === 'reviewing' && (
                                   <Button variant="ghost" className="text-success hover:text-success p-space-sm">
                                     <CheckCircle className="w-4 h-4" aria-hidden />
                                     <span className="hidden sm:inline">Selesai</span>
@@ -503,6 +533,8 @@ export default function AdminPage() {
               <NewChatButton className="mt-space-lg" />
             </div>
           </div>
+        </main>
+      </div>
     </div>
   );
 }

@@ -12,6 +12,9 @@ interface ChatMessageProps {
   content: string;
   createdAt: string;
   citations?: Citation[];
+  chatEventId?: string;
+  status?: string;
+  onReport?: (reason: string) => Promise<void>;
 }
 
 /**
@@ -101,19 +104,44 @@ function collectCitationMarkers(content: string): string[] {
   return [...new Set(matches)];
 }
 
-export function ChatMessage({ id, role, content, createdAt, citations = [] }: ChatMessageProps) {
+function dateKey(date: Date): string {
+  return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+}
+
+/** Format waktu chat: "08:22 WIB", atau tanggal lengkap bila bukan hari ini. */
+function formatTimestamp(date: Date): string {
+  const clock = date.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Jakarta',
+  });
+  if (dateKey(date) === dateKey(new Date())) return `${clock} WIB`;
+
+  const day = date.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  });
+  return `${day}, ${clock} WIB`;
+}
+
+export function ChatMessage({
+  id,
+  role,
+  content,
+  createdAt,
+  citations = [],
+  status,
+  onReport,
+}: ChatMessageProps) {
   const isUser = role === 'user';
   const bubbleWidth = isUser
     ? 'max-w-[min(85%,32rem)] sm:max-w-[min(75%,32rem)]'
     : 'max-w-[min(100%,46rem)]';
   const time = new Date(createdAt);
-  const timeLabel = Number.isNaN(time.getTime())
-    ? ''
-    : time.toLocaleTimeString('id-ID', {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'Asia/Jakarta',
-      });
+  const timeLabel = Number.isNaN(time.getTime()) ? '' : formatTimestamp(time);
 
   return (
     <article
@@ -143,9 +171,11 @@ export function ChatMessage({ id, role, content, createdAt, citations = [] }: Ch
                 {content}
               </ReactMarkdown>
             </div>
-            <CitationList citations={citations} markers={collectCitationMarkers(content)} />
+            {status === 'answered' && (
+              <CitationList citations={citations} markers={collectCitationMarkers(content)} />
+            )}
             <div className="mt-space-sm border-t border-outline-variant pt-space-xs">
-              <ReportButton />
+              <ReportButton onSubmit={onReport} />
             </div>
           </>
         )}

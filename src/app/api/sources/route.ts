@@ -1,4 +1,4 @@
-import { requireRole } from "@/modules/auth";
+import { requireRoleForApi } from "@/modules/auth";
 import { createClient } from "@/lib/db";
 import { NextRequest } from "next/server";
 
@@ -8,7 +8,7 @@ import { NextRequest } from "next/server";
  */
 export async function GET(req: NextRequest) {
   try {
-    await requireRole(["editor", "reviewer", "super_admin"]);
+    await requireRoleForApi(["editor", "reviewer", "super_admin"]);
 
     const supabase = await createClient();
     const searchParams = req.nextUrl.searchParams;
@@ -52,7 +52,12 @@ export async function GET(req: NextRequest) {
 
     return Response.json({ sources: data });
   } catch (error) {
-    console.error("List sources error:", error);
+    if (error instanceof Response) return error;
+    console.error("List sources error:", {
+      path: req.nextUrl.pathname,
+      method: req.method,
+      error,
+    });
     return Response.json({ error: "Internal server error" }, { status: 500 });
   }
 }

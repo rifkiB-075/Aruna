@@ -12,6 +12,8 @@ interface Message {
   content: string;
   created_at: string;
   citations?: Citation[];
+  chatEventId?: string;
+  status?: string;
 }
 
 interface ChatInterfaceProps {
@@ -74,7 +76,19 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
       behavior: prefersReducedMotion ? 'auto' : 'smooth',
       block: 'end',
     });
-  }, [messages]);
+  }, [messages, loading]);
+
+  async function handleReport(reason: string, chatEventId?: string) {
+    const res = await fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason, chatEventId }),
+    });
+
+    if (!res.ok) {
+      throw new Error('Gagal mengirim laporan');
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -108,7 +122,9 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
 
       const data = (await res.json()) as {
         message?: string;
+        status?: string;
         session_id?: string;
+        chat_event_id?: string | null;
         citations?: Citation[];
       };
       const citations = Array.isArray(data.citations) ? data.citations : [];
@@ -128,6 +144,8 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
           content: data.message || 'Maaf, terjadi kesalahan.',
           created_at: new Date().toISOString(),
           citations,
+          chatEventId: data.chat_event_id ?? undefined,
+          status: data.status,
         },
       ]);
 
@@ -179,8 +197,33 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
                 content={msg.content}
                 createdAt={msg.created_at}
                 citations={msg.citations}
+                chatEventId={msg.chatEventId}
+                status={msg.status}
+                onReport={(reason) => handleReport(reason, msg.chatEventId)}
               />
             ))}
+            {loading && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex w-full justify-start gap-space-sm"
+              >
+                <div
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary"
+                  aria-hidden="true"
+                >
+                  <Bot className="h-5 w-5 text-on-primary" />
+                </div>
+                <div className="max-w-[min(100%,46rem)] rounded-xl bg-surface-container px-space-md py-space-sm text-on-surface">
+                  <p className="text-body-lg">Aruna sedang mencari informasi resmi…</p>
+                  <span className="mt-space-xs flex gap-1" aria-hidden="true">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary [animation-delay:0ms]" />
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary [animation-delay:150ms]" />
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary [animation-delay:300ms]" />
+                  </span>
+                </div>
+              </div>
+            )}
             <div ref={messagesEndRef} />
           </div>
         )}

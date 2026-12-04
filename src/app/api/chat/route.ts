@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { handleChat } from "@/modules/chat";
+import { recordChatTelemetry } from "@/modules/analytics";
 import { getOfficialChannel } from "@/lib/config/channel";
+import { getServerEnv } from "@/lib/config/env";
+import { SYSTEM_PROMPT_VERSION } from "@/lib/ai/prompts";
 import { rateLimit } from "@/lib/utils/rate-limit";
 import { getCitizenAccount } from "@/modules/auth/citizen";
 import { createSession, saveMessages } from "@/modules/chat/history";
@@ -25,6 +28,23 @@ export async function POST(req: Request) {
 
   // Gunakan orchestrator yang pakai Supabase untuk retrieval + LLM
   const result = await handleChat(parsed.data.question, parsed.data.simpleLanguage, parsed.data.javaneseMode);
+
+  // Metrik anonim ditulis lewat service_role; gagal mencatat tidak menggagalkan jawaban.
+  let chatEventId: string | null = null;
+  try {
+    chatEventId = await recordChatTelemetry({
+      question: parsed.data.question,
+      status: result.status,
+      sourceIds: result.sourceIds,
+      retrievalScore: result.retrievalScore,
+      diagnosticStatus: result.diagnostic?.finalStatus,
+      modelVersion: getServerEnv().AI_MODEL,
+      promptVersion: SYSTEM_PROMPT_VERSION,
+    });
+  } catch (error) {
+    console.error("Failed to record chat telemetry:", error);
+  }
+
   const channel = getOfficialChannel();
 
   // Handle session history kalau user logged in
@@ -53,6 +73,8 @@ export async function POST(req: Request) {
     message: result.answer ?? "",
     channel: channel.text,
     piiWarning: result.piiWarning,
+    citations: result.citations,
+    chat_event_id: chatEventId,
     session_id: sessionId, // Return session_id untuk frontend
   });
 }

@@ -24,12 +24,14 @@ Fitur **Tanya Asisten** dapat memakai model gratis dari OpenRouter. Isi `.env.lo
 
 ```bash
 AI_PROVIDER=openrouter
-AI_MODEL=google/gemma-4-26b-a4b-it:free
+AI_MODEL=nvidia/nemotron-3.5-lightning:free
 OPENROUTER_API_KEY=sk-or-v1-...   # jangan commit
 OPENROUTER_APP_NAME=Aruna
 # Opsional: model gratis cadangan saat provider model utama penuh (429)
 # OpenRouter menerima maksimal 3 model total (utama + cadangan)
-OPENROUTER_FALLBACK_MODELS=nvidia/nemotron-3.5-lightning:free,inclusionai/ling-3.2-flash:free
+OPENROUTER_FALLBACK_MODELS=dots-studio/dots-3-note-preview:free,google/gemma-4-26b-a4b-it:free
+# Token reasoning ikut memakan max_tokens; matikan agar jawaban tidak kosong
+AI_DISABLE_REASONING=true
 
 # Embedding tetap memakai provider lain (contoh Gemini)
 EMBEDDING_PROVIDER=gemini
@@ -41,6 +43,12 @@ EMBEDDING_DIMENSIONS=768
 berbeda, isi `EMBEDDING_API_KEY`. Model gratis OpenRouter punya batas 20 permintaan/menit dan
 50 permintaan/hari (naik ke 1.000/hari setelah membeli kredit $10). `OPENROUTER_FALLBACK_MODELS`
 membantu saat provider model utama sedang penuh (429), tetapi tidak menambah kuota akun.
+
+Hindari `AI_MODEL=openrouter/free`. Router itu memilih model gratis secara acak, termasuk model
+reasoning yang token berpikirnya ikut memakan `max_tokens`; bila anggaran habis sebelum ada teks,
+provider mengembalikan `finish_reason: "length"` dengan jawaban kosong. Pakai model eksplisit dan
+set `AI_DISABLE_REASONING=true`. Jangan aktifkan flag itu bila ada model yang mewajibkan reasoning:
+provider menolak permintaan dengan HTTP 400.
 
 Cek sisa kuota harian:
 

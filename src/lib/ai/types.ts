@@ -7,11 +7,18 @@ export interface GenerateInput {
   /** Timeout dalam milidetik. Default 30000 (30 detik). */
   timeoutMs?: number;
 }
+/** Pemakaian token dari provider; hanya dipakai untuk diagnostik, bukan data pengguna. */
+export interface GenerateUsage {
+  completionTokens: number;
+  /** Token "berpikir" yang ikut memakan maxTokens (model reasoning). */
+  reasoningTokens: number;
+}
 export interface GenerateOutput {
   text: string;
   model: string;
   /** Kenapa generasi berhenti: "stop" (normal), "length" (terpotong), "error", "timeout" */
   finishReason?: string;
+  usage?: GenerateUsage;
 }
 export interface GenerateChunk {
   delta: string;

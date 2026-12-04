@@ -222,7 +222,8 @@ export default function SourcesPage() {
             <div className="mb-space-lg p-space-md bg-primary-fixed/10 border border-primary-fixed-dim rounded-xl">
               <p className="text-label-md text-on-primary-fixed">
                 <strong>Catatan:</strong> &quot;Dokumen sumber&quot; = peraturan/SOP resmi untuk basis pengetahuan chatbot.
-                Bukan dokumen kependudukan warga. Hanya <strong>Penyetuju (reviewer)</strong> yang dapat mengaktifkan dokumen.
+                Bukan dokumen kependudukan warga. Hanya <strong>Editor</strong> yang dapat mengunggah dokumen.
+                Hanya <strong>Penyetuju (reviewer atau super admin)</strong> yang dapat mengaktifkan dokumen.
               </p>
             </div>
 

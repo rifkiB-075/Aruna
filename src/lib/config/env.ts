@@ -11,6 +11,11 @@ const optionalUrl = z.preprocess(
   z.string().url().optional()
 );
 
+const optionalFlag = z.preprocess(
+  (value) => (typeof value === "string" ? value.trim().toLowerCase() || undefined : value),
+  z.enum(["true", "false"]).optional().transform((value) => value === "true")
+);
+
 const serverSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
@@ -24,6 +29,12 @@ const serverSchema = z.object({
   OPENROUTER_APP_NAME: optionalNonEmpty,
   /** Daftar model gratis dipisah koma untuk fallback otomatis OpenRouter. */
   OPENROUTER_FALLBACK_MODELS: optionalNonEmpty,
+  /**
+   * Khusus OpenRouter. `true` = kirim `reasoning: { enabled: false }` agar token
+   * berpikir tidak menghabiskan maxTokens. Jangan aktifkan bila ada model yang
+   * mewajibkan reasoning (permintaan akan ditolak provider).
+   */
+  AI_DISABLE_REASONING: optionalFlag,
   EMBEDDING_PROVIDER: z.string().min(1),
   EMBEDDING_MODEL: z.string().min(1),
   /** Kunci embedding bila provider embedding berbeda dari provider chat. */

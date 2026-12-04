@@ -2,31 +2,40 @@
 
 import { useState } from "react";
 import { AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 
 interface ReportButtonProps {
-  chatEventId?: string;
   onSubmit?: (reason: string) => Promise<void>;
 }
 
 /**
  * Tombol laporan jawaban keliru dengan form sederhana.
+ * Form hanya ditutup setelah endpoint laporan benar-benar berhasil.
  */
-export function ReportButton({ chatEventId: _chatEventId, onSubmit }: ReportButtonProps) {
+export function ReportButton({ onSubmit }: ReportButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reason.trim()) return;
+    if (!reason.trim() || isSubmitting) return;
 
+    setError(null);
     setIsSubmitting(true);
     try {
-      await onSubmit?.(reason);
+      if (!onSubmit) {
+        throw new Error("Penanganan laporan belum tersedia");
+      }
+      await onSubmit(reason.trim());
       setReason("");
       setIsOpen(false);
-    } catch (error) {
-      console.error("Failed to submit report:", error);
+      toast.success("Terima kasih, laporan terkirim.");
+    } catch (submitError) {
+      console.error("Failed to submit report:", submitError);
+      setError("Gagal mengirim, coba lagi.");
+      toast.error("Gagal mengirim laporan. Silakan coba lagi.");
     } finally {
       setIsSubmitting(false);
     }
@@ -36,7 +45,10 @@ export function ReportButton({ chatEventId: _chatEventId, onSubmit }: ReportButt
     return (
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
+        onClick={() => {
+          setError(null);
+          setIsOpen(true);
+        }}
         className="inline-flex min-h-touch items-center gap-space-xs rounded-md px-space-sm py-space-xs text-body-md text-on-surface-variant hover:bg-surface-container hover:text-primary focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
       >
         <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -46,7 +58,10 @@ export function ReportButton({ chatEventId: _chatEventId, onSubmit }: ReportButt
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-space-sm space-y-space-sm rounded-md border border-outline-variant bg-surface-container-low p-space-md">
+    <form
+      onSubmit={handleSubmit}
+      className="mt-space-sm space-y-space-sm rounded-md border border-outline-variant bg-surface-container-low p-space-md"
+    >
       <label htmlFor="reason" className="block text-label-md font-medium text-on-surface">
         Apa yang keliru?
       </label>
@@ -58,7 +73,14 @@ export function ReportButton({ chatEventId: _chatEventId, onSubmit }: ReportButt
         rows={3}
         placeholder="Jelaskan apa yang keliru dari jawaban ini..."
         disabled={isSubmitting}
+        aria-describedby={error ? "report-error" : undefined}
+        aria-invalid={error ? true : undefined}
       />
+      {error && (
+        <p id="report-error" role="alert" className="text-body-md font-medium text-error">
+          {error}
+        </p>
+      )}
       <div className="flex flex-wrap gap-space-sm">
         <button
           type="submit"
@@ -70,7 +92,8 @@ export function ReportButton({ chatEventId: _chatEventId, onSubmit }: ReportButt
         <button
           type="button"
           onClick={() => setIsOpen(false)}
-          className="inline-flex min-h-touch flex-1 items-center justify-center rounded-md border border-outline-variant px-space-md py-space-sm text-body-md text-on-surface hover:bg-surface-container"
+          disabled={isSubmitting}
+          className="inline-flex min-h-touch flex-1 items-center justify-center rounded-md border border-outline-variant px-space-md py-space-sm text-body-md text-on-surface hover:bg-surface-container disabled:opacity-60"
         >
           Batal
         </button>

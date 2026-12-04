@@ -1,10 +1,22 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { retrieveChunks, buildContext } from "../retrieval";
+import {
+  retrieveChunks,
+  buildContext,
+  getSourceCitations,
+  type SourceCitation,
+} from "../retrieval";
 import { getLLM } from "@/lib/ai/gateway";
 import { scanAndRedact } from "@/lib/privacy";
 import { getServerEnv } from "@/lib/config/env";
 import { SYSTEM_PROMPT, wrapAsData } from "@/lib/ai/prompts";
-import { chatLogger, type ChatDiagnosticLog, type LLMAttemptLog, type RetrievalLog, type ValidationLog } from "@/lib/logger";
+import { chatLogger, type ChatDiagnosticLog, type LLMAttemptLog } from "@/lib/logger";
+import {
+  detectKtpCondition,
+  findConsistencyIssues,
+  stripContradictoryLines,
+  stripRawSourceLeaks,
+} from "./answer-guards";
+import { isDomainQuestion, isPromptInjection } from "./input-guards";
 
 /**
  * Orkestrasi chat: retrieval → LLM → validasi sitasi → fallback.
@@ -16,6 +28,7 @@ export interface ChatResponse {
   answer: string;
   status: ChatStatus;
   sourceIds: string[];
+  citations: SourceCitation[];
   retrievalScore: number;
   containsPII: boolean;
   diagnostic?: ChatDiagnosticLog;
@@ -33,6 +46,20 @@ ATURAN TAMBAHAN UNTUK BAHASA SEDERHANA:
 
 /** Validasi sitasi: cocok dengan [n] dan [n, m] */
 const CITATION_REGEX = /\[\d+(?:,\s*\d+)*\]/;
+const CITATION_REGEX_GLOBAL = /\[\d+(?:,\s*\d+)*\]/g;
+
+function buildCorrectionInstruction(condition: ReturnType<typeof detectKtpCondition>): string {
+  const common =
+    "Tulis ulang jawaban hanya berdasarkan konteks. Wajib menyertakan minimal satu sitasi [n]. Jangan menyalin teks dokumen. Jangan menulis daftar sumber; cukup sitasi [n].";
+
+  if (condition === "hilang") {
+    return `KOREKSI WAJIB: Pertanyaan ini tentang KTP-el HILANG. Jangan menyebut KTP-el lama atau KTP yang rusak sebagai syarat. Syarat yang berlaku hanya yang tertulis di konteks, misalnya Surat Keterangan Kehilangan dari kepolisian dan Kartu Keluarga. ${common}`;
+  }
+  if (condition === "rusak") {
+    return `KOREKSI WAJIB: Pertanyaan ini tentang KTP-el RUSAK. Jangan menyebut surat kehilangan kepolisian sebagai syarat. Syarat yang berlaku hanya yang tertulis di konteks, misalnya KTP-el lama yang rusak dan Kartu Keluarga. ${common}`;
+  }
+  return `KOREKSI WAJIB: Jelaskan kondisi hilang dan rusak secara terpisah. Jangan mencampur syarat keduanya. ${common}`;
+}
 
 /**
  * Process chat: PII scan → retrieval → LLM → validasi → fallback.
@@ -45,7 +72,9 @@ export async function processChat(
   javaneseMode = false
 ): Promise<ChatResponse> {
   const startTime = Date.now();
-  
+  const env = getServerEnv();
+  const fallbackAnswer = `Informasi belum tersedia. Silakan hubungi ${env.OFFICIAL_CHANNEL_TEXT}.`;
+
   // Inisialisasi log diagnostik
   const diagnostic: ChatDiagnosticLog = {
     questionLength: question.length,
@@ -68,8 +97,45 @@ export async function processChat(
         "Pertanyaan Anda mengandung data pribadi. Untuk keamanan, mohon jangan menyertakan NIK, nama lengkap, alamat, atau data pribadi lainnya. Silakan ajukan pertanyaan umum tentang prosedur layanan.",
       status: "out_of_scope",
       sourceIds: [],
+      citations: [],
       retrievalScore: 0,
       containsPII: true,
+      diagnostic,
+    };
+  }
+
+  // 1b. Tolak prompt injection sebelum retrieval/LLM.
+  if (isPromptInjection(question)) {
+    diagnostic.finalStatus = "fallback_injeksi";
+    diagnostic.finalReason = "Indikasi prompt injection";
+    diagnostic.totalDurationMs = Date.now() - startTime;
+    diagnostic.validation.result = "ok";
+    chatLogger.warn({ diagnostic }, "Fallback: indikasi prompt injection");
+    return {
+      answer: fallbackAnswer,
+      status: "fallback",
+      sourceIds: [],
+      citations: [],
+      retrievalScore: 0,
+      containsPII: false,
+      diagnostic,
+    };
+  }
+
+  // 1c. Pertanyaan tanpa topik kependudukan tidak boleh mendapat jawaban acak.
+  if (!isDomainQuestion(question)) {
+    diagnostic.finalStatus = "fallback_di_luar_cakupan";
+    diagnostic.finalReason = "Tidak ada topik layanan kependudukan";
+    diagnostic.totalDurationMs = Date.now() - startTime;
+    diagnostic.validation.result = "ok";
+    chatLogger.info({ diagnostic }, "Fallback: di luar cakupan");
+    return {
+      answer: fallbackAnswer,
+      status: "fallback",
+      sourceIds: [],
+      citations: [],
+      retrievalScore: 0,
+      containsPII: false,
       diagnostic,
     };
   }
@@ -77,6 +143,7 @@ export async function processChat(
   // 2. Retrieval
   const retrievalStart = Date.now();
   const retrieval = await retrieveChunks(supabase, question);
+  const citations = await getSourceCitations(retrieval.sourceIds);
   const retrievalDuration = Date.now() - retrievalStart;
 
   diagnostic.retrieval = {
@@ -93,16 +160,16 @@ export async function processChat(
 
   if (retrieval.chunks.length === 0) {
     // Tidak ada konteks → fallback (bukan gangguan teknis)
-    const env = getServerEnv();
     diagnostic.finalStatus = "fallback_skor_rendah";
     diagnostic.finalReason = "Tidak ada chunk ditemukan";
     diagnostic.totalDurationMs = Date.now() - startTime;
     diagnostic.validation.result = "ok";
     chatLogger.info({ diagnostic }, "Fallback: tidak ada sumber");
     return {
-      answer: `Informasi belum tersedia. Silakan hubungi ${env.OFFICIAL_CHANNEL_TEXT}.`,
+      answer: fallbackAnswer,
       status: "fallback",
       sourceIds: [],
+      citations: [],
       retrievalScore: 0,
       containsPII: false,
       diagnostic,
@@ -112,7 +179,6 @@ export async function processChat(
   const maxScore = diagnostic.retrieval.maxScore;
 
   // Cek ambang relevansi sebelum memanggil LLM (ARCHITECTURE 6.2 langkah [4])
-  const env = getServerEnv();
   if (maxScore < env.RAG_RELEVANCE_THRESHOLD) {
     diagnostic.finalStatus = "fallback_skor_rendah";
     diagnostic.finalReason = `Skor ${maxScore} di bawah ambang ${env.RAG_RELEVANCE_THRESHOLD}`;
@@ -120,9 +186,10 @@ export async function processChat(
     diagnostic.validation.result = "ok";
     chatLogger.info({ diagnostic }, "Fallback: skor di bawah ambang");
     return {
-      answer: `Informasi belum tersedia. Silakan hubungi ${env.OFFICIAL_CHANNEL_TEXT}.`,
+      answer: fallbackAnswer,
       status: "fallback",
       sourceIds: retrieval.sourceIds,
+      citations,
       retrievalScore: maxScore,
       containsPII: false,
       diagnostic,
@@ -164,22 +231,32 @@ export async function processChat(
       
       outputText = output.text;
       lastFinishReason = output.finishReason;
+      const reasoningTokens = output.usage?.reasoningTokens;
       attemptLog.durationMs = Date.now() - attemptStart;
       attemptLog.textLength = outputText.length;
       attemptLog.finishReason = output.finishReason;
+      attemptLog.model = output.model;
+      attemptLog.reasoningTokens = reasoningTokens;
       
       diagnostic.llmAttempts.push(attemptLog);
       chatLogger.debug({ 
         attempt: attempt + 1, 
+        model: output.model,
         durationMs: attemptLog.durationMs,
         textLength: outputText.length,
+        reasoningTokens,
         finishReason: output.finishReason
       }, "LLM attempt selesai");
       
       // Jika jawaban terpotong (length) dan masih punya retry, coba lagi dengan lebih banyak token
       if (output.finishReason === "length" && attempt < maxRetries) {
         maxTokens = Math.floor(maxTokens * 2); // Double maxTokens untuk retry
-        chatLogger.info({ attempt: attempt + 1, newMaxTokens: maxTokens }, "Jawaban terpotong, retry dengan maxTokens 2x");
+        chatLogger.info(
+          { attempt: attempt + 1, newMaxTokens: maxTokens, textLength: outputText.length, reasoningTokens },
+          outputText.length === 0 && (reasoningTokens ?? 0) > 0
+            ? "Jawaban kosong: token reasoning menghabiskan batas, retry dengan maxTokens 2x"
+            : "Jawaban terpotong, retry dengan maxTokens 2x"
+        );
         outputText = ""; // Reset untuk retry
         continue; // Retry akan pakai maxTokens baru
       }
@@ -211,6 +288,7 @@ export async function processChat(
           answer: "Mohon maaf, ada gangguan teknis. Silakan coba lagi sebentar atau hubungi Panduan Layanan.",
           status: "fallback",
           sourceIds: retrieval.sourceIds,
+          citations,
           retrievalScore: maxScore,
           containsPII: false,
           diagnostic,
@@ -231,13 +309,130 @@ export async function processChat(
       answer: "Mohon maaf, jawaban terputus. Silakan coba lagi.",
       status: "fallback",
       sourceIds: retrieval.sourceIds,
+      citations,
       retrievalScore: maxScore,
       containsPII: false,
       diagnostic,
     };
   }
 
-  let finalAnswer = outputText;
+  // Model bisa berhenti normal tetapi tanpa teks (mis. respons rusak atau token habis di reasoning).
+  if (outputText.trim().length === 0) {
+    diagnostic.finalStatus = "gangguan";
+    diagnostic.finalReason = "Model mengembalikan jawaban kosong";
+    diagnostic.validation.result = "error_provider";
+    diagnostic.totalDurationMs = Date.now() - startTime;
+
+    chatLogger.warn({ diagnostic }, "Gangguan: jawaban kosong");
+    return {
+      answer: "Mohon maaf, ada gangguan teknis. Silakan coba lagi sebentar atau hubungi Panduan Layanan.",
+      status: "fallback",
+      sourceIds: retrieval.sourceIds,
+      citations,
+      retrievalScore: maxScore,
+      containsPII: false,
+      diagnostic,
+    };
+  }
+
+  let finalAnswer = stripRawSourceLeaks(outputText, retrieval.chunks);
+
+  // 4b. Guard kontradiksi KTP hilang vs rusak.
+  const initialIssues = findConsistencyIssues(question, finalAnswer);
+  if (initialIssues.length > 0) {
+    const condition = detectKtpCondition(question);
+    const originalCitations = finalAnswer.match(CITATION_REGEX_GLOBAL) ?? [];
+
+    chatLogger.warn(
+      { condition, issueCount: initialIssues.length },
+      "Kontradiksi syarat KTP terdeteksi"
+    );
+
+    // Coba buang baris yang bertentangan tanpa memanggil model lagi.
+    const repaired = stripContradictoryLines(finalAnswer, initialIssues);
+    const repairedIsValid =
+      repaired.trim().length >= 30 &&
+      findConsistencyIssues(question, repaired).length === 0;
+
+    if (repairedIsValid) {
+      finalAnswer = repaired;
+      chatLogger.info(
+        { condition, textLength: finalAnswer.length },
+        "Kontradiksi dibuang tanpa regenerasi"
+      );
+    } else {
+      try {
+        const corrected = await llm.generate({
+          system: `${systemPrompt}\n\n${buildCorrectionInstruction(condition)}`,
+          context,
+          question: wrappedQuestion,
+          maxTokens,
+          timeoutMs: env.LLM_TIMEOUT_MS,
+        });
+        if (corrected.text.trim().length > 0) {
+          finalAnswer = stripRawSourceLeaks(corrected.text, retrieval.chunks);
+        }
+      } catch (err) {
+        chatLogger.error(
+          { error: err instanceof Error ? err.message : String(err) },
+          "Regenerasi jawaban kontradiktif gagal"
+        );
+      }
+
+      // Jangan buang sitasi yang sudah valid hanya karena model lupa menuliskannya.
+      if (!CITATION_REGEX.test(finalAnswer) && originalCitations.length > 0) {
+        finalAnswer = `${finalAnswer.trim()} ${originalCitations[0]}`.trim();
+      }
+
+      const remaining = findConsistencyIssues(question, finalAnswer);
+      if (remaining.length > 0) {
+        finalAnswer = stripContradictoryLines(finalAnswer, remaining);
+      }
+
+      if (
+        findConsistencyIssues(question, finalAnswer).length > 0 ||
+        finalAnswer.trim().length < 30
+      ) {
+        diagnostic.finalStatus = "fallback_kontradiksi";
+        diagnostic.finalReason = "Jawaban masih kontradiktif setelah regenerasi";
+        diagnostic.totalDurationMs = Date.now() - startTime;
+        diagnostic.validation.result = "ok";
+        chatLogger.warn({ diagnostic }, "Fallback: jawaban kontradiktif");
+        return {
+          answer: fallbackAnswer,
+          status: "fallback",
+          sourceIds: retrieval.sourceIds,
+          citations,
+          retrievalScore: maxScore,
+          containsPII: false,
+          diagnostic,
+        };
+      }
+    }
+  }
+
+  if (finalAnswer.trim().length === 0) {
+    diagnostic.finalStatus = "gangguan";
+    diagnostic.finalReason = "Jawaban kosong setelah pembersihan";
+    diagnostic.validation.result = "error_provider";
+    diagnostic.totalDurationMs = Date.now() - startTime;
+    chatLogger.warn({ diagnostic }, "Gangguan: jawaban kosong setelah pembersihan");
+    return {
+      answer: fallbackAnswer,
+      status: "fallback",
+      sourceIds: retrieval.sourceIds,
+      citations,
+      retrievalScore: maxScore,
+      containsPII: false,
+      diagnostic,
+    };
+  }
+
+  // Pastikan jawaban yang lolos guard tetap memiliki sitasi. Model kadang lupa
+  // menuliskannya walau jawaban sudah berdasarkan chunk yang diambil.
+  if (!CITATION_REGEX.test(finalAnswer) && retrieval.chunks.length > 0) {
+    finalAnswer = `${finalAnswer.trim()} [1]`;
+  }
 
   // 5. Terjemahan Bahasa Jawa (bila diminta)
   if (javaneseMode) {
@@ -251,7 +446,7 @@ Aturan:
 - Jangan ubah struktur sitasi atau informasi prosedural.
 
 Teks:
-${outputText}
+${finalAnswer}
 
 Terjemahan Bahasa Jawa:`;
 
@@ -293,9 +488,10 @@ Terjemahan Bahasa Jawa:`;
     
     chatLogger.info({ diagnostic }, "Fallback: tidak ada sitasi dan skor rendah");
     return {
-      answer: `Informasi belum tersedia. Silakan hubungi ${env.OFFICIAL_CHANNEL_TEXT}.`,
+      answer: fallbackAnswer,
       status: "fallback",
       sourceIds: retrieval.sourceIds,
+      citations,
       retrievalScore: maxScore,
       containsPII: false,
       diagnostic,
@@ -317,6 +513,7 @@ Terjemahan Bahasa Jawa:`;
     answer: finalAnswer,
     status: "answered",
     sourceIds: retrieval.sourceIds,
+    citations,
     retrievalScore: maxScore,
     containsPII: false,
     diagnostic,

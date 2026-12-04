@@ -1,12 +1,16 @@
 import { scanAndRedact } from "@/lib/privacy";
 import type { ChatStatus } from "@/types";
 import { processChat, type ChatResponse } from "./orchestrator";
+import type { SourceCitation } from "@/modules/retrieval";
 import { createClient } from "@/lib/supabase/server";
 
 export interface ChatResult {
   status: ChatStatus;
   answer?: string;
   piiWarning: boolean;
+  sourceIds: string[];
+  citations: SourceCitation[];
+  retrievalScore: number;
   diagnostic?: ChatResponse["diagnostic"];
 }
 
@@ -18,13 +22,29 @@ export async function handleChat(question: string, _simpleLanguage = false, _jav
   const scan = scanAndRedact(question);
   // Hanya scan.redacted yang boleh diproses lebih lanjut. Isi mentah tidak dicatat.
   if (scan.findings.length > 0) {
-    return { status: "out_of_scope", piiWarning: scan.hasPii };
+    return {
+      status: "out_of_scope",
+      answer:
+        "Pertanyaan Anda mengandung data pribadi. Untuk keamanan, mohon jangan menyertakan NIK, nama lengkap, alamat, atau data pribadi lainnya. Silakan ajukan pertanyaan umum tentang prosedur layanan.",
+      piiWarning: scan.hasPii,
+      sourceIds: [],
+      citations: [],
+      retrievalScore: 0,
+    };
   }
 
   // Delegasi ke orchestrator lengkap
   const supabase = await createClient();
   const result = await processChat(supabase, question, _simpleLanguage, _javaneseMode);
-  return { status: result.status, answer: result.answer, piiWarning: result.containsPII, diagnostic: result.diagnostic };
+  return {
+    status: result.status,
+    answer: result.answer,
+    piiWarning: result.containsPII,
+    sourceIds: result.sourceIds,
+    citations: result.citations,
+    retrievalScore: result.retrievalScore,
+    diagnostic: result.diagnostic,
+  };
 }
 
 // Export modul chat baru

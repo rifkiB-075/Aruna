@@ -87,9 +87,9 @@ export async function POST(
     .eq("id", user.id)
     .single();
 
-  if (!profile || profile.role !== "reviewer") {
+  if (!profile || !["reviewer", "super_admin"].includes(profile.role)) {
     return NextResponse.json(
-      { error: "Hanya reviewer yang boleh menyetujui atau menolak" },
+      { error: "Hanya reviewer atau super admin yang boleh menyetujui atau menolak" },
       { status: 403 }
     );
   }

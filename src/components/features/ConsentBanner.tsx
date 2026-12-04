@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 const CONSENT_KEY = "aruna-consent-acknowledged";
+const CONSENT_CHANGED_EVENT = "aruna-consent-changed";
 
 export function ConsentBanner() {
   const [show, setShow] = useState(false);
@@ -50,6 +51,7 @@ export function ConsentBanner() {
 
   function handleAccept() {
     localStorage.setItem(CONSENT_KEY, new Date().toISOString());
+    window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
     setShow(false);
   }
 
@@ -106,6 +108,9 @@ export function ConsentBanner() {
               Baca Kebijakan Lengkap
             </Link>
           </div>
+          <p className="text-body-md font-medium text-on-surface">
+            Persetujuan wajib untuk melanjutkan.
+          </p>
           <p className="text-body-md text-on-surface-variant">
             Dengan menekan &ldquo;Saya Mengerti &amp; Setuju&rdquo;, Anda memberikan persetujuan (consent) untuk
             pemrosesan data sesuai UU PDP Pasal 20 ayat 1 huruf a.
@@ -123,8 +128,14 @@ export function useConsent(): boolean {
   const [hasConsent, setHasConsent] = useState(false);
 
   useEffect(() => {
-    const consent = localStorage.getItem(CONSENT_KEY);
-    setHasConsent(!!consent);
+    const sync = () => setHasConsent(!!localStorage.getItem(CONSENT_KEY));
+    sync();
+    window.addEventListener(CONSENT_CHANGED_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(CONSENT_CHANGED_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
 
   return hasConsent;
