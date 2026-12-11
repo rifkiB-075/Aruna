@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- area pesan yang dapat digulir harus dapat difokus pengguna keyboard */
 
 import { useState, useEffect, useRef } from 'react';
 import { Send, ShieldAlert, Bot } from 'lucide-react';
@@ -110,13 +111,19 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
     ]);
     setLoading(true);
 
+    // Jawaban asisten terakhir untuk tindak lanjut penyederhanaan
+    // ("buat lebih ringkas"); teksnya dipindai ulang di server.
+    const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant' && !m.failed);
+
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           question: userMessage,
           session_id: sessionId,
+          previous_answer: lastAssistant?.content,
+          previous_citations: lastAssistant?.citations,
         }),
       });
 
@@ -192,7 +199,12 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
         </p>
       </header>
       {/* Messages Area */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-gutter-mobile py-space-md sm:px-gutter">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Riwayat percakapan. Gulir untuk melihat pesan lain."
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-gutter-mobile py-space-md sm:px-gutter"
+      >
         {loadingHistory ? (
           <div className="flex items-center justify-center h-full">
             <p className="text-body-md text-on-surface-variant">Memuat riwayat...</p>

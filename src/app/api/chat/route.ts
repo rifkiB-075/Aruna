@@ -8,11 +8,22 @@ import { rateLimit } from "@/lib/utils/rate-limit";
 import { getCitizenAccount } from "@/modules/auth/citizen";
 import { createSession, saveMessages } from "@/modules/chat/history";
 
+const citationSchema = z.object({
+  title: z.string().trim().min(1).max(300),
+  section: z.string().max(200).optional(),
+  effectiveDate: z.string().trim().min(1).max(50),
+  url: z.string().url().max(500).optional(),
+});
+
 const bodySchema = z.object({
   question: z.string().trim().min(1).max(1000),
   simpleLanguage: z.boolean().optional().default(false),
   javaneseMode: z.boolean().optional().default(false),
   session_id: z.string().optional(),
+  // Tindak lanjut penyederhanaan ("buat lebih ringkas"): jawaban asisten
+  // terakhir dari klien untuk ditulis ulang gayanya di server.
+  previous_answer: z.string().trim().max(8000).optional(),
+  previous_citations: z.array(citationSchema).max(10).optional(),
 });
 
 export async function POST(req: Request) {
@@ -27,7 +38,10 @@ export async function POST(req: Request) {
   }
 
   // Gunakan orchestrator yang pakai Supabase untuk retrieval + LLM
-  const result = await handleChat(parsed.data.question, parsed.data.simpleLanguage, parsed.data.javaneseMode);
+  const result = await handleChat(parsed.data.question, parsed.data.simpleLanguage, parsed.data.javaneseMode, {
+    previousAnswer: parsed.data.previous_answer,
+    previousCitations: parsed.data.previous_citations,
+  });
 
   // Metrik anonim ditulis lewat service_role; gagal mencatat tidak menggagalkan jawaban.
   let chatEventId: string | null = null;

@@ -164,6 +164,66 @@ describe("processChat", () => {
     expect(generate).toHaveBeenCalledTimes(2);
   });
 
+  it("meringkas jawaban sebelumnya saat diminta 'buat lebih ringkas'", async () => {
+    const previous =
+      "Untuk mengurus KTP-el yang hilang, siapkan Kartu Keluarga dan Surat Keterangan Kehilangan dari kepolisian, lalu datang ke kantor Disdukcapil Kota Semarang [1].";
+    const citations = [{ title: "Sumber Uji", effectiveDate: "2026-01-01" }];
+    generate.mockResolvedValueOnce({
+      text: "Bawa Kartu Keluarga dan Surat Keterangan Kehilangan dari kepolisian ke Disdukcapil [1].",
+      model: "model-uji",
+      finishReason: "stop",
+      usage: { completionTokens: 20, reasoningTokens: 0 },
+    });
+
+    const result = await processChat({} as never, "buat lebih ringkas", false, false, {
+      previousAnswer: previous,
+      previousCitations: citations,
+    });
+
+    expect(result.status).toBe("answered");
+    expect(result.answer.length).toBeLessThan(previous.length);
+    expect(result.answer).toContain("[1]");
+    expect(result.citations).toEqual(citations);
+    expect(retrieveChunks).not.toHaveBeenCalled();
+  });
+
+  it("mengembalikan jawaban sebelumnya bila ringkasan mengubah angka", async () => {
+    const previous =
+      "Biaya pembuatan akta kelahiran adalah Rp0 dan selesai dalam 3 hari kerja menurut ketentuan yang berlaku saat ini [1].";
+    generate.mockResolvedValueOnce({
+      text: "Biaya akta kelahiran Rp5000, selesai 3 hari [1].",
+      model: "model-uji",
+      finishReason: "stop",
+      usage: { completionTokens: 10, reasoningTokens: 0 },
+    });
+
+    const result = await processChat({} as never, "buat lebih ringkas", false, false, {
+      previousAnswer: previous,
+      previousCitations: [],
+    });
+
+    expect(result.status).toBe("answered");
+    expect(result.answer).toBe(previous);
+  });
+
+  it("meminta pertanyaan dulu bila 'ringkas' tanpa jawaban sebelumnya", async () => {
+    const result = await processChat({} as never, "buat lebih ringkas");
+
+    expect(result.status).toBe("fallback");
+    expect(result.answer).toContain("tanyakan informasinya terlebih dahulu");
+    expect(generate).not.toHaveBeenCalled();
+    expect(retrieveChunks).not.toHaveBeenCalled();
+  });
+
+  it("tidak meringkas jawaban fallback sebelumnya", async () => {
+    const result = await processChat({} as never, "persingkat", false, false, {
+      previousAnswer: "Informasi belum tersedia. Silakan hubungi kanal resmi.",
+    });
+
+    expect(result.status).toBe("fallback");
+    expect(generate).not.toHaveBeenCalled();
+  });
+
   it("membuang potongan dokumen mentah dari jawaban", async () => {
     generate.mockResolvedValue({
       text: "Datang ke kantor Dukcapil dengan membawa Kartu Keluarga [1].\n[2] Sumber: Dataset data dukung resmi Sidnok (Penerbitan KTP-el)\n- d. Surat kehilangan dari kepolisian. Jika KTP-el hilang",
