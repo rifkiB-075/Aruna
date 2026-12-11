@@ -2,7 +2,6 @@ import Link from 'next/link';
 import {
   ArrowRight,
   MessageSquare,
-  ExternalLink,
   CreditCard,
   Smartphone,
   ArrowRightLeft,
@@ -108,7 +107,7 @@ export function BentoPromptCard({
       {/* CTA footer */}
       <div className="mt-space-md flex items-center gap-space-xs pt-space-xs text-label-md text-primary">
         <span>{ctaLabel}</span>
-        {variant === 'link' ? <ExternalLink className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
+        {variant === 'link' ? <ArrowRight className="w-4 h-4" aria-hidden="true" /> : <MessageSquare className="w-4 h-4" aria-hidden="true" />}
       </div>
     </Link>
   );

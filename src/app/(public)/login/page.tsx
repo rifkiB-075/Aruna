@@ -10,6 +10,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -37,9 +38,47 @@ export default function LoginPage() {
       if (isSignup) {
         setMessage(data.message || "Akun dibuat. Cek email untuk verifikasi.");
       } else {
-        router.push("/");
+        // Petugas admin langsung diarahkan ke panel sesuai perannya;
+        // warga ke beranda.
+        let target = "/";
+        try {
+          const roleRes = await fetch("/api/auth/role");
+          const roleData = await roleRes.json();
+          if (roleData.role === "editor") target = "/admin/sources";
+          else if (roleData.role === "reviewer" || roleData.role === "super_admin") target = "/admin";
+        } catch {
+          target = "/";
+        }
+        router.push(target);
         router.refresh();
       }
+    } catch {
+      setError("Tidak dapat terhubung ke server");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setError("");
+    setMessage("");
+    if (!email.trim()) {
+      setError("Isi alamat email Anda terlebih dahulu, lalu tekan Lupa kata sandi.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Alamat email tidak valid.");
+        return;
+      }
+      setMessage(data.message || "Jika email terdaftar, tautan reset telah dikirim.");
     } catch {
       setError("Tidak dapat terhubung ke server");
     } finally {
@@ -75,19 +114,23 @@ export default function LoginPage() {
         </h1>
         <p className="text-body-md text-neutral-700">
           {isSignup
-            ? "Daftar untuk kuota chat lebih banyak dan riwayat lintas perangkat"
+            ? "Daftar untuk kuota chat lebih banyak"
             : "Masuk ke akun Anda"}
         </p>
       </div>
 
       {error && (
-        <div className="rounded-md border border-danger bg-error-container p-3 text-body-md text-on-error-container">
+        <div
+          role="alert"
+          id="login-error"
+          className="rounded-md border border-danger bg-error-container p-3 text-body-md text-on-error-container"
+        >
           {error}
         </div>
       )}
 
       {message && (
-        <div className="rounded-md border border-success bg-surface-container p-3 text-body-md text-success">
+        <div role="status" className="rounded-md border border-success bg-surface-container p-3 text-body-md text-success">
           {message}
         </div>
       )}
@@ -100,9 +143,12 @@ export default function LoginPage() {
           <input
             id="email"
             type="email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
+            aria-invalid={!!error}
+            aria-describedby={error ? "login-error" : undefined}
             className="mt-1 min-h-touch w-full rounded-md border border-neutral-border px-space-md py-space-sm text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
             disabled={loading}
           />
@@ -112,16 +158,42 @@ export default function LoginPage() {
           <label htmlFor="password" className="block text-body-md font-medium">
             Password {isSignup && "(minimal 8 karakter)"}
           </label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-            className="mt-1 min-h-touch w-full rounded-md border border-neutral-border px-space-md py-space-sm text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
-            disabled={loading}
-          />
+          <div className="mt-1 flex gap-space-sm">
+            <input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete={isSignup ? "new-password" : "current-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={8}
+              aria-invalid={!!error}
+              aria-describedby={error ? "login-error" : undefined}
+              className="min-h-touch w-full rounded-md border border-neutral-border px-space-md py-space-sm text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
+              disabled={loading}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-pressed={showPassword}
+              aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+              className="inline-flex min-h-touch shrink-0 items-center rounded-md border border-neutral-border px-space-md text-body-md font-medium focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
+            >
+              {showPassword ? "Sembunyikan" : "Tampilkan"}
+            </button>
+          </div>
+          {!isSignup && (
+            <p className="mt-space-xs text-right">
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                disabled={loading}
+                className="inline-flex min-h-touch items-center font-semibold text-primary hover:underline disabled:opacity-50"
+              >
+                Lupa kata sandi?
+              </button>
+            </p>
+          )}
         </div>
 
         <button

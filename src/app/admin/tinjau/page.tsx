@@ -102,7 +102,7 @@ export default function SourceReviewPage() {
                 Tinjau Dokumen Sumber
               </h1>
               <p className="text-body-md text-on-surface-variant mt-space-xs">
-                Periksa dan setuji dokumen sumber sebelum aktif di chatbot
+                Periksa dan setujui dokumen sumber sebelum aktif di chatbot
               </p>
             </div>
 
@@ -122,13 +122,14 @@ export default function SourceReviewPage() {
                   <Input
                     type="search"
                     placeholder="Cari dokumen..."
+                    aria-label="Cari dokumen"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-10"
                   />
                 </div>
                 <Select value={serviceFilter} onValueChange={setServiceFilter}>
-                  <SelectTrigger className="w-full sm:w-48">
+                  <SelectTrigger aria-label="Filter layanan dokumen" className="w-full sm:w-48">
                     <SelectValue placeholder="Semua Layanan" />
                   </SelectTrigger>
                   <SelectContent>

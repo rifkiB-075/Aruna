@@ -41,7 +41,7 @@ export function SiteHeader({ adminRole, userEmail = null, isLoggedIn = false }: 
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex min-h-touch items-center whitespace-nowrap rounded-md px-space-xs text-body-md no-underline focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary ${
+                  className={`inline-flex min-h-touch min-w-touch items-center justify-center whitespace-nowrap rounded-md px-space-xs text-body-md no-underline focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary ${
                     isActive
                       ? 'bg-primary-fixed font-semibold text-on-primary-fixed-variant underline decoration-2 underline-offset-4'
                       : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'

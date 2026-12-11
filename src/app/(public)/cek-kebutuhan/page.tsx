@@ -1,34 +1,29 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import {
-  Banknote,
   BadgeCheck,
   Check,
   ChevronLeft,
   ChevronRight,
-  Clock,
   FileText,
   IdCard,
-  ListChecks,
   MapPin,
+  MessageSquare,
   Users,
   type LucideIcon,
 } from 'lucide-react';
 import { ScopeNotice } from '@/components/features/ScopeNotice';
 import { PiiWarning } from '@/components/features/PiiWarning';
-import { NewChatButton } from '@/components/features/NewChatButton';
 
 /* -------------------------------------------------------------------------- */
 /*  Konstanta                                                                 */
 /* -------------------------------------------------------------------------- */
 
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = 3;
 
-const STEP_LABELS = ['Jenis', 'Dokumen', 'Kecamatan', 'Kelurahan', 'Hasil'] as const;
-
-const FALLBACK_TEXT =
-  'Maaf, informasi untuk pilihan ini belum tersedia di sumber resmi kami. Silakan hubungi Disdukcapil Kota Semarang melalui kanal resmi.';
+const STEP_LABELS = ['Jenis', 'Kondisi', 'Hasil'] as const;
 
 type ServiceOption = {
   value: string;
@@ -43,15 +38,8 @@ type DocumentOption = {
   desc: string;
 };
 
-type Requirement = {
-  syarat: string[];
-  biaya: string;
-  waktu: string;
-  catatan?: string;
-};
-
 const serviceOptions: ServiceOption[] = [
-  { value: 'ktp-el', label: 'KTP-el', desc: 'Kartu Tanda Penduduk Elektronik', icon: IdCard },
+  { value: 'ktp-el', label: 'KTP-el', desc: 'Kartu Tanda Penduduk elektronik', icon: IdCard },
   { value: 'kk', label: 'Kartu Keluarga', desc: 'Kartu Keluarga (KK)', icon: Users },
   { value: 'akta', label: 'Akta Pencatatan Sipil', desc: 'Akta Kelahiran, Kematian, Perkawinan, Perceraian', icon: FileText },
   { value: 'pindah', label: 'Pindah / Datang', desc: 'Surat Pindah & Surat Datang', icon: MapPin },
@@ -61,12 +49,13 @@ const serviceOptions: ServiceOption[] = [
 const documentTypes: Record<string, DocumentOption[]> = {
   'ktp-el': [
     { value: 'baru', label: 'KTP-el Baru', desc: 'Pembuatan KTP-el pertama kali' },
-    { value: 'perpanjang', label: 'Perpanjangan KTP-el', desc: 'Masa berlaku habis/akan habis' },
-    { value: 'ganti', label: 'Ganti KTP-el', desc: 'Hilang, rusak, atau perubahan data' },
+    { value: 'kinerja-hilang', label: 'KTP-el Hilang', desc: 'Dokumen hilang dan perlu penggantian' },
+    { value: 'kinerja-rusak', label: 'KTP-el Rusak', desc: 'Dokumen rusak dan perlu penggantian' },
+    { value: 'perubahan', label: 'Perubahan Data KTP-el', desc: 'Data pada dokumen perlu diubah' },
   ],
   kk: [
     { value: 'baru', label: 'KK Baru', desc: 'Pembentukan KK baru' },
-    { value: 'tambah', label: 'Tambah Anggota', desc: 'Kelahiran, nikah, pindah masuk' },
+    { value: 'tambah', label: 'Tambah Anggota', desc: 'Kelahiran, perkawinan, pindah masuk' },
     { value: 'hapus', label: 'Hapus Anggota', desc: 'Kematian, pindah keluar, perceraian' },
     { value: 'ganti', label: 'Ganti KK', desc: 'Hilang, rusak, atau perubahan data' },
   ],
@@ -86,127 +75,13 @@ const documentTypes: Record<string, DocumentOption[]> = {
   ],
 };
 
-const kecamatanList = [
-  'Banyumanik', 'Candisari', 'Gajah Mungkur', 'Gayamsari', 'Genuk', 'Gunungpati',
-  'Mijen', 'Ngaliyan', 'Pedurungan', 'Semarang Barat', 'Semarang Selatan',
-  'Semarang Tengah', 'Semarang Timur', 'Semarang Utara', 'Tembalang', 'Tugu',
-];
-
-/**
- * TODO: Data kelurahan di bawah ini belum diverifikasi terhadap sumber resmi
- * dan terdapat duplikasi lintas kecamatan. Ganti dengan data resmi
- * (idealnya dari tabel service/wilayah di database) sebelum rilis.
- */
-const kelurahanByKecamatan: Record<string, string[]> = {
-  'Banyumanik': ['Banyumanik', 'Gunungpati', 'Kalikuning', 'Karayu', 'Patas', 'Sendangguwo', 'Sendangmulyo', 'Sombro', 'Srondol Kulon', 'Srondol Wetan', 'Sumurboto'],
-  'Candisari': ['Candisari', 'Jatingaleh', 'Jomblang', 'Kalicari', 'Karanganyar', 'Kedungmundu', 'Keputran', 'Kramas', 'Panjang Jiwo', 'Pegandon', 'Pudakpayung', 'Sembiring', 'Sidorejo Lor', 'Sidorejo Kidul', 'Sukorejo', 'Tlogosari Kulon', 'Tlogosari Wetan'],
-  'Gajah Mungkur': ['Gajah Mungkur', 'Gayamdompo', 'Jatibarang', 'Jatirangga', 'Jomblang', 'Kalibanteng', 'Kalibanteng Kidul', 'Karangayu', 'Kebonharjo', 'Mintaragen', 'Ngaliyan', 'Pandean Lamper', 'Pedurungan Kidul', 'Pedurungan Lor', 'Peterongan', 'Plamongansari', 'Plamongansari Kidul', 'Plamongansari Lor', 'Pleburan', 'Pucang Gading', 'Purwodinati', 'Purwosari', 'Randusari', 'Rejomulyo', 'Sekayu', 'Sendangmulyo', 'Suryodiningratan', 'Tandang', 'Tembalang', 'Tlogosari'],
-  'Gayamsari': ['Gayamsari', 'Genuk', 'Karanganyar', 'Kedungmundu', 'Kramas', 'Mugosari', 'Pajang', 'Pegandon', 'Peterongan', 'Pucang Gading', 'Sembiring', 'Sidorejo', 'Sukorejo', 'Tlogosari'],
-  'Genuk': ['Bandarharjo', 'Bendosari', 'Genuk', 'Karanganyar', 'Kedungmundu', 'Kramas', 'Mugosari', 'Pajang', 'Pegandon', 'Peterongan', 'Pucang Gading', 'Sembiring', 'Sidorejo', 'Sukorejo', 'Tlogosari'],
-  'Gunungpati': ['Banyumanik', 'Gunungpati', 'Kalikuning', 'Karayu', 'Patas', 'Sendangguwo', 'Sendangmulyo', 'Sombro', 'Srondol Kulon', 'Srondol Wetan', 'Sumurboto'],
-  'Mijen': ['Bendoharjo', 'Bendosari', 'Bulu', 'Gemolong', 'Gunungpati', 'Kaligarang', 'Kalibanteng', 'Mijen', 'Ngijo', 'Pandean Lamper', 'Pedurungan', 'Petompon', 'Plamongansari', 'Purwodinati', 'Purwosari', 'Randusari', 'Rejomulyo', 'Rowosari', 'Sekayu', 'Sendangmulyo', 'Suryodiningratan', 'Tandang', 'Tembalang', 'Tlogosari'],
-  'Ngaliyan': ['Bendoharjo', 'Bendosari', 'Bulu', 'Gemolong', 'Gunungpati', 'Kaligarang', 'Kalibanteng', 'Mijen', 'Ngaliyan', 'Ngijo', 'Pandean Lamper', 'Pedurungan', 'Petompon', 'Plamongansari', 'Purwodinati', 'Purwosari', 'Randusari', 'Rejomulyo', 'Rowosari', 'Sekayu', 'Sendangmulyo', 'Suryodiningratan', 'Tandang', 'Tembalang', 'Tlogosari'],
-  'Pedurungan': ['Bendoharjo', 'Bendosari', 'Bulu', 'Gemolong', 'Gunungpati', 'Kaligarang', 'Kalibanteng', 'Mijen', 'Ngaliyan', 'Ngijo', 'Pandean Lamper', 'Pedurungan', 'Petompon', 'Plamongansari', 'Purwodinati', 'Purwosari', 'Randusari', 'Rejomulyo', 'Rowosari', 'Sekayu', 'Sendangmulyo', 'Suryodiningratan', 'Tandang', 'Tembalang', 'Tlogosari'],
-  'Semarang Barat': ['Bendoharjo', 'Bendosari', 'Bulu', 'Gemolong', 'Gunungpati', 'Kaligarang', 'Kalibanteng', 'Mijen', 'Ngaliyan', 'Ngijo', 'Pandean Lamper', 'Pedurungan', 'Petompon', 'Plamongansari', 'Purwodinati', 'Purwosari', 'Randusari', 'Rejomulyo', 'Rowosari', 'Sekayu', 'Sendangmulyo', 'Suryodiningratan', 'Tandang', 'Tembalang', 'Tlogosari'],
-  'Semarang Selatan': ['Bendoharjo', 'Bendosari', 'Bulu', 'Gemolong', 'Gunungpati', 'Kaligarang', 'Kalibanteng', 'Mijen', 'Ngaliyan', 'Ngijo', 'Pandean Lamper', 'Pedurungan', 'Petompon', 'Plamongansari', 'Purwodinati', 'Purwosari', 'Randusari', 'Rejomulyo', 'Rowosari', 'Sekayu', 'Sendangmulyo', 'Suryodiningratan', 'Tandang', 'Tembalang', 'Tlogosari'],
-  'Semarang Tengah': ['Bendoharjo', 'Bendosari', 'Bulu', 'Gemolong', 'Gunungpati', 'Kaligarang', 'Kalibanteng', 'Mijen', 'Ngaliyan', 'Ngijo', 'Pandean Lamper', 'Pedurungan', 'Petompon', 'Plamongansari', 'Purwodinati', 'Purwosari', 'Randusari', 'Rejomulyo', 'Rowosari', 'Sekayu', 'Sendangmulyo', 'Suryodiningratan', 'Tandang', 'Tembalang', 'Tlogosari'],
-  'Semarang Timur': ['Bendoharjo', 'Bendosari', 'Bulu', 'Gemolong', 'Gunungpati', 'Kaligarang', 'Kalibanteng', 'Mijen', 'Ngaliyan', 'Ngijo', 'Pandean Lamper', 'Pedurungan', 'Petompon', 'Plamongansari', 'Purwodinati', 'Purwosari', 'Randusari', 'Rejomulyo', 'Rowosari', 'Sekayu', 'Sendangmulyo', 'Suryodiningratan', 'Tandang', 'Tembalang', 'Tlogosari'],
-  'Semarang Utara': ['Bendoharjo', 'Bendosari', 'Bulu', 'Gemolong', 'Gunungpati', 'Kaligarang', 'Kalibanteng', 'Mijen', 'Ngaliyan', 'Ngijo', 'Pandean Lamper', 'Pedurungan', 'Petompon', 'Plamongansari', 'Purwodinati', 'Purwosari', 'Randusari', 'Rejomulyo', 'Rowosari', 'Sekayu', 'Sendangmulyo', 'Suryodiningratan', 'Tandang', 'Tembalang', 'Tlogosari'],
-  'Tembalang': ['Bendoharjo', 'Bendosari', 'Bulu', 'Gemolong', 'Gunungpati', 'Kaligarang', 'Kalibanteng', 'Mijen', 'Ngaliyan', 'Ngijo', 'Pandean Lamper', 'Pedurungan', 'Petompon', 'Plamongansari', 'Purwodinati', 'Purwosari', 'Randusari', 'Rejomulyo', 'Rowosari', 'Sekayu', 'Sendangmulyo', 'Suryodiningratan', 'Tandang', 'Tembalang', 'Tlogosari'],
-  'Tugu': ['Bendoharjo', 'Bendosari', 'Bulu', 'Gemolong', 'Gunungpati', 'Kaligarang', 'Kalibanteng', 'Mijen', 'Ngaliyan', 'Ngijo', 'Pandean Lamper', 'Pedurungan', 'Petompon', 'Plamongansari', 'Purwodinati', 'Purwosari', 'Randusari', 'Rejomulyo', 'Rowosari', 'Sekayu', 'Sendangmulyo', 'Suryodiningratan', 'Tandang', 'Tembalang', 'Tlogosari'],
-};
-
-/**
- * TODO: Syarat, biaya, dan waktu seharusnya berasal dari sumber resmi (RAG)
- * dengan sitasi, bukan hardcode. Sampai pipeline RAG siap, data ini hanya
- * untuk pengembangan dan wajib diverifikasi Penyetuju sebelum rilis.
- */
-const requirements: Record<string, Record<string, Requirement>> = {
-  'ktp-el': {
-    baru: {
-      syarat: [
-        'KK asli & fotokopi',
-        'Akta Kelahiran asli & fotokopi',
-        'Surat Keterangan Pindah (jika pindah)',
-        'Surat Pengantar RT/RW',
-        'Foto 3x4 berwarna (2 lembar)',
-        'KTP Orang Tua/Wali (jika <17 th)',
-      ],
-      biaya: 'Gratis',
-      waktu: '1-3 hari kerja',
-    },
-    perpanjang: {
-      syarat: [
-        'KTP-el lama (asli & fotokopi)',
-        'KK asli & fotokopi',
-        'Surat Pengantar RT/RW',
-        'Foto 3x4 berwarna (2 lembar)',
-      ],
-      biaya: 'Gratis',
-      waktu: '1-3 hari kerja',
-    },
-    ganti: {
-      syarat: [
-        'KTP-el lama (jika rusak, asli & fotokopi)',
-        'Surat Kehilangan Polisi (jika hilang)',
-        'KK asli & fotokopi',
-        'Surat Pengantar RT/RW',
-        'Foto 3x4 berwarna (2 lembar)',
-      ],
-      biaya: 'Gratis',
-      waktu: '1-3 hari kerja',
-    },
-  },
-  kk: {
-    baru: {
-      syarat: [
-        'Surat Pengantar RT/RW',
-        'KTP Ketua KK asli & fotokopi',
-        'Akta Perkawinan (jika menikah)',
-        'Akta Kelahiran anak (jika ada)',
-        'Surat Keterangan Pindah (jika pindah)',
-      ],
-      biaya: 'Gratis',
-      waktu: '1-3 hari kerja',
-    },
-    tambah: {
-      syarat: [
-        'KK asli & fotokopi',
-        'KTP Ketua KK asli & fotokopi',
-        'Akta Kelahiran (bayi) / Akta Perkawinan (suami/istri) / Surat Pindah (pindah masuk)',
-        'Surat Pengantar RT/RW',
-      ],
-      biaya: 'Gratis',
-      waktu: '1-3 hari kerja',
-    },
-    hapus: {
-      syarat: [
-        'KK asli & fotokopi',
-        'KTP Ketua KK asli & fotokopi',
-        'Akta Kematian (wafat) / Surat Pindah (pindah keluar) / Akta Perceraian',
-        'Surat Pengantar RT/RW',
-      ],
-      biaya: 'Gratis',
-      waktu: '1-3 hari kerja',
-    },
-    ganti: {
-      syarat: [
-        'KK lama (jika rusak, asli & fotokopi)',
-        'Surat Kehilangan Polisi (jika hilang)',
-        'KTP Ketua KK asli & fotokopi',
-        'Surat Pengantar RT/RW',
-      ],
-      biaya: 'Gratis',
-      waktu: '1-3 hari kerja',
-    },
-  },
-};
-
 /* -------------------------------------------------------------------------- */
 /*  Komponen kecil                                                            */
 /* -------------------------------------------------------------------------- */
 
 type ChoiceCardProps = {
+  groupName: string;
+  value: string;
   selected: boolean;
   onSelect: () => void;
   label: string;
@@ -214,19 +89,28 @@ type ChoiceCardProps = {
   icon?: LucideIcon;
 };
 
-function ChoiceCard({ selected, onSelect, label, desc, icon: Icon }: ChoiceCardProps) {
+/**
+ * Pilihan radio native di dalam <label>: panah keyboard, Space, dan
+ * pengumuman screen reader mengikuti pola radio standar tanpa
+ * mengimplementasikan roving tabindex manual.
+ */
+function ChoiceCard({ groupName, value, selected, onSelect, label, desc, icon: Icon }: ChoiceCardProps) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={onSelect}
-      className={`relative flex min-h-[44px] flex-col rounded-xl border-2 p-space-md text-left transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary ${
+    <label
+      className={`relative flex min-h-[44px] cursor-pointer flex-col rounded-xl border-2 p-space-md text-left transition-colors focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-primary ${
         selected
           ? 'border-primary bg-primary-fixed/20'
           : 'border-neutral-border hover:border-primary-hover hover:bg-surface-container'
       }`}
     >
+      <input
+        type="radio"
+        name={groupName}
+        value={value}
+        checked={selected}
+        onChange={onSelect}
+        className="sr-only"
+      />
       {Icon && (
         <Icon
           aria-hidden="true"
@@ -237,7 +121,7 @@ function ChoiceCard({ selected, onSelect, label, desc, icon: Icon }: ChoiceCardP
       <span className="text-label-md font-semibold text-on-surface">{label}</span>
       {desc && <span className={`mt-space-xs flex-1 text-body-md text-on-surface-variant ${selected ? 'pr-space-lg' : ''}`}>{desc}</span>}
       {selected && <Check aria-hidden="true" className="absolute right-3 top-3 h-5 w-5 text-primary" />}
-    </button>
+    </label>
   );
 }
 
@@ -256,24 +140,25 @@ function SummaryItem({ label, value }: SummaryItemProps) {
 /*  Halaman                                                                   */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Wizard ini hanya merangkum pilihan warga. Syarat, biaya, dan waktu TIDAK
+ * ditampilkan sebagai fakta dari file ini: rincian wajib berasal dari
+ * sumber resmi (Asisten Aruna/RAG dengan sitasi). Langkah kecamatan/
+ * kelurahan dihapus karena data wilayahnya belum terverifikasi dan tidak
+ * memengaruhi hasil.
+ */
 export default function CekKebutuhankuPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [service, setService] = useState('');
   const [documentType, setDocumentType] = useState('');
-  const [kecamatan, setKecamatan] = useState('');
-  const [kelurahan, setKelurahan] = useState('');
 
   const selectedService = serviceOptions.find((s) => s.value === service);
   const selectedDocument = documentTypes[service]?.find((d) => d.value === documentType);
-  const kelurahanOptions = kelurahanByKecamatan[kecamatan] ?? [];
-  const result = requirements[service]?.[documentType] ?? null;
 
   const canGoNext = (() => {
     switch (currentStep) {
       case 1: return service !== '';
       case 2: return documentType !== '';
-      case 3: return kecamatan !== '';
-      case 4: return kelurahan !== '';
       default: return false;
     }
   })();
@@ -290,11 +175,10 @@ export default function CekKebutuhankuPage() {
     setCurrentStep(1);
     setService('');
     setDocumentType('');
-    setKecamatan('');
-    setKelurahan('');
   };
 
   const progress = (currentStep / TOTAL_STEPS) * 100;
+  const chatQuestion = `Apa syarat dan alur ${selectedService?.label ?? 'layanan'} untuk ${selectedDocument?.label ?? 'kebutuhan saya'}?`;
 
   return (
     <div className="min-h-screen bg-page-bg">
@@ -302,12 +186,13 @@ export default function CekKebutuhankuPage() {
         <header className="mb-space-xl">
           <h1 className="text-headline-display-mobile font-bold text-on-surface md:text-headline-display">Cek Kebutuhanku</h1>
           <p className="mt-space-sm text-body-lg text-on-surface-variant">
-            Temukan syarat, biaya, dan waktu layanan kependudukan sesuai kebutuhan Anda.
+            Rangkum kebutuhan Anda dalam dua pilihan, lalu tanyakan rincian bersumber ke Asisten Aruna.
           </p>
         </header>
 
         <ScopeNotice variant="disclaimer" title="Disclaimer">
-          Informasi ini bersifat edukasi dan referensi. Syarat, biaya, dan waktu dapat berubah. Selalu konfirmasi ke kantor Disdukcapil Kota Semarang atau saluran resmi sebelum datang ke loket.
+          Halaman ini tidak menampilkan syarat, biaya, atau waktu sebagai fakta. Rincian hanya diberikan
+          Asisten Aruna berdasarkan sumber resmi dengan sitasi, atau melalui kanal resmi Disdukcapil.
         </ScopeNotice>
 
         <PiiWarning className="my-space-md" />
@@ -330,7 +215,7 @@ export default function CekKebutuhankuPage() {
           </div>
           <ol
             aria-label="Langkah-langkah Cek Kebutuhanku"
-            className="sr-only grid-cols-5 gap-space-xs text-center text-label-md sm:not-sr-only sm:mt-space-sm sm:grid"
+            className="sr-only grid-cols-3 gap-space-xs text-center text-label-md sm:not-sr-only sm:mt-space-sm sm:grid"
           >
             {STEP_LABELS.map((label, i) => {
               const stepNumber = i + 1;
@@ -361,6 +246,8 @@ export default function CekKebutuhankuPage() {
                 {serviceOptions.map((opt) => (
                   <ChoiceCard
                     key={opt.value}
+                    groupName="jenis-layanan"
+                    value={opt.value}
                     selected={service === opt.value}
                     onSelect={() => {
                       if (opt.value !== service) {
@@ -377,19 +264,21 @@ export default function CekKebutuhankuPage() {
             </div>
           )}
 
-          {/* Langkah 2: Jenis Dokumen */}
+          {/* Langkah 2: Kondisi Dokumen */}
           {currentStep === 2 && (
             <div className="space-y-space-md">
               <div>
-                <h2 className="text-h2 font-semibold text-on-surface">Langkah 2 dari {TOTAL_STEPS}: Pilih Jenis Dokumen</h2>
+                <h2 className="text-h2 font-semibold text-on-surface">Langkah 2 dari {TOTAL_STEPS}: Pilih Kondisi Dokumen</h2>
                 <p className="mt-space-xs text-body-md text-on-surface-variant">
-                  Jenis {selectedService?.label} apa yang dibutuhkan?
+                  Kondisi {selectedService?.label} apa yang Anda alami?
                 </p>
               </div>
-              <div role="radiogroup" aria-label="Pilih jenis dokumen" className="grid grid-cols-1 gap-space-md sm:grid-cols-2 lg:grid-cols-3">
+              <div role="radiogroup" aria-label="Pilih kondisi dokumen" className="grid grid-cols-1 gap-space-md sm:grid-cols-2 lg:grid-cols-3">
                 {(documentTypes[service] ?? []).map((opt) => (
                   <ChoiceCard
                     key={opt.value}
+                    groupName="kondisi-dokumen"
+                    value={opt.value}
                     selected={documentType === opt.value}
                     onSelect={() => setDocumentType(opt.value)}
                     label={opt.label}
@@ -400,62 +289,13 @@ export default function CekKebutuhankuPage() {
             </div>
           )}
 
-          {/* Langkah 3: Kecamatan */}
+          {/* Langkah 3: Hasil */}
           {currentStep === 3 && (
-            <div className="space-y-space-md">
-              <div>
-                <h2 className="text-h2 font-semibold text-on-surface">Langkah 3 dari {TOTAL_STEPS}: Pilih Kecamatan</h2>
-                <p className="mt-space-xs text-body-md text-on-surface-variant">Di kecamatan mana Anda berdomisili?</p>
-              </div>
-              <div role="radiogroup" aria-label="Pilih kecamatan" className="grid max-h-96 grid-cols-1 gap-space-md overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-                {kecamatanList.map((kec) => (
-                  <ChoiceCard
-                    key={kec}
-                    selected={kecamatan === kec}
-                    onSelect={() => {
-                      if (kec !== kecamatan) {
-                        setKecamatan(kec);
-                        setKelurahan('');
-                      }
-                    }}
-                    label={kec}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Langkah 4: Kelurahan */}
-          {currentStep === 4 && (
-            <div className="space-y-space-md">
-              <div>
-                <h2 className="text-h2 font-semibold text-on-surface">Langkah 4 dari {TOTAL_STEPS}: Pilih Kelurahan</h2>
-                <p className="mt-space-xs text-body-md text-on-surface-variant">Di kelurahan mana Anda berdomisili?</p>
-              </div>
-              {kelurahanOptions.length > 0 ? (
-                <div role="radiogroup" aria-label="Pilih kelurahan" className="grid max-h-96 grid-cols-1 gap-space-md overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-                  {kelurahanOptions.map((kel) => (
-                    <ChoiceCard
-                      key={kel}
-                      selected={kelurahan === kel}
-                      onSelect={() => setKelurahan(kel)}
-                      label={kel}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <p className="text-body-md text-on-surface-variant">Tidak ada data kelurahan untuk kecamatan ini.</p>
-              )}
-            </div>
-          )}
-
-          {/* Langkah 5: Hasil */}
-          {currentStep === 5 && (
             <div className="space-y-space-md">
               <div>
                 <h2 className="text-h2 font-semibold text-on-surface">Langkah {TOTAL_STEPS} dari {TOTAL_STEPS}: Hasil</h2>
                 <p className="mt-space-xs text-body-md text-on-surface-variant">
-                  Berikut syarat, biaya, dan waktu untuk pilihan Anda.
+                  Ringkasan pilihan Anda. Rincian syarat, biaya, dan waktu mengikuti sumber resmi.
                 </p>
               </div>
 
@@ -463,57 +303,32 @@ export default function CekKebutuhankuPage() {
                 <h3 className="text-label-md font-semibold text-on-primary-fixed">Ringkasan Pilihan</h3>
                 <dl className="mt-space-sm grid grid-cols-1 gap-space-sm text-body-md sm:grid-cols-2">
                   <SummaryItem label="Layanan" value={selectedService?.label ?? '-'} />
-                  <SummaryItem label="Jenis Dokumen" value={selectedDocument?.label ?? '-'} />
-                  <SummaryItem label="Kecamatan" value={kecamatan || '-'} />
-                  <SummaryItem label="Kelurahan" value={kelurahan || '-'} />
+                  <SummaryItem label="Kondisi" value={selectedDocument?.label ?? '-'} />
                 </dl>
               </div>
 
-              {result ? (
-                <>
-                  <div className="rounded-xl border border-neutral-border bg-surface-container p-space-md">
-                    <h3 className="flex items-center gap-space-sm text-label-md font-semibold text-on-surface">
-                      <ListChecks className="h-5 w-5 text-primary" aria-hidden="true" />
-                      Syarat Dokumen
-                    </h3>
-                    <ul className="mt-space-sm list-disc space-y-space-xs pl-5 text-body-md text-on-surface">
-                      {result.syarat.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2">
-                    <div className="rounded-xl border border-success/30 bg-success/10 p-space-md">
-                      <h3 className="flex items-center gap-space-sm text-label-md font-semibold text-success">
-                        <Banknote className="h-5 w-5" aria-hidden="true" />
-                        Biaya
-                      </h3>
-                      <p className="mt-space-sm text-h3 font-bold text-on-surface">{result.biaya}</p>
-                    </div>
-                    <div className="rounded-xl border border-info/30 bg-info/10 p-space-md">
-                      <h3 className="flex items-center gap-space-sm text-label-md font-semibold text-info">
-                        <Clock className="h-5 w-5" aria-hidden="true" />
-                        Waktu Proses
-                      </h3>
-                      <p className="mt-space-sm text-h3 font-bold text-on-surface">{result.waktu}</p>
-                    </div>
-                  </div>
-
-                  {result.catatan && (
-                    <ScopeNotice variant="warning" title="Catatan Penting">
-                      {result.catatan}
-                    </ScopeNotice>
-                  )}
-                </>
-              ) : (
-                <div className="rounded-xl border border-warning/30 bg-warning/10 p-space-md">
-                  <p className="text-body-md text-on-surface">{FALLBACK_TEXT}</p>
-                </div>
-              )}
+              <div className="rounded-xl border border-warning/30 bg-warning/10 p-space-md">
+                <p className="text-body-md text-on-surface">
+                  Maaf, rincian syarat, biaya, dan waktu untuk pilihan ini belum tersedia sebagai panduan
+                  tertulis di halaman ini. Jangan datang hanya berdasarkan ringkasan ini — tanyakan
+                  rincian bersumber ke Asisten Aruna, atau hubungi kanal resmi Disdukcapil Kota Semarang.
+                </p>
+              </div>
 
               <div className="flex flex-col gap-space-md border-t border-neutral-border pt-space-md sm:flex-row">
-                <NewChatButton />
+                <Link
+                  href={`/chat?q=${encodeURIComponent(chatQuestion)}`}
+                  className="inline-flex min-h-[48px] items-center justify-center gap-space-sm rounded-xl bg-primary px-space-md py-space-sm text-label-md font-semibold text-on-primary no-underline transition-colors hover:bg-primary-hover focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
+                >
+                  <MessageSquare className="h-5 w-5" aria-hidden="true" />
+                  Tanya Asisten dengan Ringkasan Ini
+                </Link>
+                <Link
+                  href="/konten"
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-neutral-border bg-surface-container px-space-md py-space-sm text-label-md font-semibold text-on-surface no-underline transition-colors hover:bg-surface-container-high focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
+                >
+                  Baca Panduan Layanan
+                </Link>
                 <button
                   type="button"
                   onClick={resetAll}
@@ -550,7 +365,7 @@ export default function CekKebutuhankuPage() {
           )}
         </section>
 
-        {currentStep === 5 && (
+        {currentStep === 3 && (
           <div className="mt-space-xl flex justify-start">
             <button
               type="button"

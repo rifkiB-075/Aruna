@@ -71,6 +71,18 @@ describe("processChat", () => {
     expect(result.diagnostic?.llmAttempts[0]?.reasoningTokens).toBe(100);
   });
 
+  it("fallback gangguan teknis menyebut kanal resmi dan tanpa sitasi", async () => {
+    generate.mockRejectedValue(new Error("provider down"));
+
+    const result = await processChat({} as never, "Berapa biaya akta kelahiran?");
+
+    expect(result.status).toBe("fallback");
+    expect(result.citations).toEqual([]);
+    expect(result.sourceIds).toEqual([]);
+    expect(result.answer).toContain("kanal resmi");
+    expect(result.answer).toContain("gangguan teknis");
+  });
+
   it("fallback bila model mengembalikan teks kosong tanpa terpotong", async () => {
     generate.mockResolvedValue({
       text: "   ",

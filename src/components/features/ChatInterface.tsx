@@ -14,6 +14,7 @@ interface Message {
   citations?: Citation[];
   chatEventId?: string;
   status?: string;
+  failed?: boolean;
 }
 
 interface ChatInterfaceProps {
@@ -27,6 +28,7 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const hasConsent = useConsent();
@@ -90,13 +92,10 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!input.trim() || loading || !hasConsent) return;
+  async function sendMessage(userMessage: string, retryOfId?: string) {
+    if (!userMessage || loading || !hasConsent) return;
+    setSendError(null);
 
-    const userMessage = input.trim();
-    setInput('');
-    
     // Optimistic update
     const tempId = `temp-${Date.now()}`;
     const newUserMsg: Message = {
@@ -105,7 +104,10 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
       content: userMessage,
       created_at: new Date().toISOString(),
     };
-    setMessages(prev => [...prev, newUserMsg]);
+    setMessages(prev => [
+      ...prev.filter(m => m.id !== retryOfId),
+      newUserMsg,
+    ]);
     setLoading(true);
 
     try {
@@ -154,15 +156,33 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
         onNewSession(data.session_id);
       }
     } catch {
-      setMessages(prev => prev.filter(m => m.id !== tempId));
-      alert('Gagal mengirim pesan. Coba lagi.');
+      // Pesan pengguna tidak dihapus: tandai gagal, kembalikan ke input,
+      // dan sediakan tombol Coba lagi (tanpa alert() yang memblokir).
+      setMessages(prev =>
+        prev.map(m => (m.id === tempId ? { ...m, failed: true } : m)),
+      );
+      setInput(userMessage);
+      setSendError('Pesan belum terkirim. Periksa koneksi Anda lalu tekan Coba lagi.');
     } finally {
       setLoading(false);
     }
   }
 
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const userMessage = input.trim();
+    if (!userMessage || loading || !hasConsent) return;
+    setInput('');
+    await sendMessage(userMessage);
+  }
+
+  async function handleRetry(message: Message) {
+    setInput('');
+    await sendMessage(message.content, message.id);
+  }
+
   return (
-    <div className="flex h-dvh min-h-0 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       {/* Page Heading - required for accessibility */}
       <header className="border-b border-outline bg-surface px-gutter-mobile py-space-md sm:px-gutter">
         <h1 className="sr-only">Chat Asisten AI Disdukcapil</h1>
@@ -190,18 +210,37 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
         ) : (
           <div className="mx-auto w-full max-w-4xl space-y-space-md">
             {messages.map((msg) => (
-              <ChatMessage
-                key={msg.id}
-                id={msg.id}
-                role={msg.role}
-                content={msg.content}
-                createdAt={msg.created_at}
-                citations={msg.citations}
-                chatEventId={msg.chatEventId}
-                status={msg.status}
-                onReport={(reason) => handleReport(reason, msg.chatEventId)}
-              />
+              <div key={msg.id}>
+                <ChatMessage
+                  id={msg.id}
+                  role={msg.role}
+                  content={msg.content}
+                  createdAt={msg.created_at}
+                  citations={msg.citations}
+                  chatEventId={msg.chatEventId}
+                  status={msg.status}
+                  onReport={(reason) => handleReport(reason, msg.chatEventId)}
+                />
+                {msg.failed && (
+                  <div role="alert" className="mt-space-xs flex flex-wrap items-center gap-space-sm text-body-md text-error">
+                    <span>Gagal terkirim.</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRetry(msg)}
+                      disabled={loading}
+                      className="inline-flex min-h-touch items-center rounded-lg border border-error px-space-md py-space-sm font-semibold text-error hover:bg-error-container focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary disabled:opacity-50"
+                    >
+                      Coba lagi
+                    </button>
+                  </div>
+                )}
+              </div>
             ))}
+            {sendError && !messages.some((m) => m.failed) && (
+              <div role="alert" className="rounded-lg border border-error bg-error-container px-space-md py-space-sm text-body-md text-on-error-container">
+                {sendError}
+              </div>
+            )}
             {loading && (
               <div
                 role="status"
@@ -266,7 +305,7 @@ export function ChatInterface({ sessionId, onNewSession, initialQuery }: ChatInt
                   handleSubmit(e);
                 }
               }}
-              placeholder="Ketik pertanyaan Anda... (Enter untuk kirim, Shift+Enter untuk baris baru)"
+              placeholder="Tanyakan syarat atau alur layanan..."
               disabled={loading || !hasConsent}
               rows={3}
               aria-describedby="chat-hint"

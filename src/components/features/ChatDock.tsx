@@ -34,7 +34,9 @@ export function ChatDock() {
           </span>
         </div>
         <form onSubmit={handleSubmit} className="relative flex bg-surface rounded-xl border border-outline focus-within:ring-2 focus-within:ring-primary p-space-sm">
+          <label htmlFor="chat-dock-input" className="sr-only">Tanyakan layanan</label>
           <textarea
+            id="chat-dock-input"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {

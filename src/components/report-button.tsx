@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -17,6 +17,8 @@ export function ReportButton({ onSubmit }: ReportButtonProps) {
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const reasonId = useId();
+  const errorId = `${reasonId}-error`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,22 +64,22 @@ export function ReportButton({ onSubmit }: ReportButtonProps) {
       onSubmit={handleSubmit}
       className="mt-space-sm space-y-space-sm rounded-md border border-outline-variant bg-surface-container-low p-space-md"
     >
-      <label htmlFor="reason" className="block text-label-md font-medium text-on-surface">
+      <label htmlFor={reasonId} className="block text-label-md font-medium text-on-surface">
         Apa yang keliru?
       </label>
       <textarea
-        id="reason"
+        id={reasonId}
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         className="min-h-[80px] w-full resize-y rounded-md border border-outline-variant bg-surface px-space-md py-space-sm text-body-md text-on-surface focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
         rows={3}
         placeholder="Jelaskan apa yang keliru dari jawaban ini..."
         disabled={isSubmitting}
-        aria-describedby={error ? "report-error" : undefined}
+        aria-describedby={error ? errorId : undefined}
         aria-invalid={error ? true : undefined}
       />
       {error && (
-        <p id="report-error" role="alert" className="text-body-md font-medium text-error">
+        <p id={errorId} role="alert" className="text-body-md font-medium text-error">
           {error}
         </p>
       )}

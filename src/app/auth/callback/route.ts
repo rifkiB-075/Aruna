@@ -4,17 +4,19 @@ import type { NextRequest } from "next/server";
 
 /**
  * Auth callback route untuk OAuth (Google) dan email confirmation.
- * Redirect ke homepage setelah berhasil.
+ * Parameter `next` hanya diterima bila berupa path internal (diawali
+ * satu `/`, bukan `//`) untuk mencegah open redirect.
  */
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
+  const next = requestUrl.searchParams.get("next");
 
   if (code) {
     const supabase = await createClient();
     await supabase.auth.exchangeCodeForSession(code);
   }
 
-  // Redirect ke homepage atau halaman asal (dari state)
-  return NextResponse.redirect(new URL("/", requestUrl.origin));
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  return NextResponse.redirect(new URL(safeNext, requestUrl.origin));
 }

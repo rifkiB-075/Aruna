@@ -108,10 +108,10 @@ export default function AdminPage() {
         {/* Admin Sidebar (simplified for admin layout) */}
         <aside className="hidden lg:flex lg:w-64 flex-col bg-surface border-r border-neutral-border min-h-screen">
           <div className="p-space-lg border-b border-neutral-border">
-            <h1 className="text-label-lg font-bold text-on-surface flex items-center gap-space-sm">
+            <p className="text-label-lg font-bold text-on-surface flex items-center gap-space-sm">
               <Shield className="w-6 h-6 text-primary" aria-hidden />
-              Admin Panel
-            </h1>
+              Panel Admin
+            </p>
             <p className="text-label-md text-on-surface-variant mt-space-xs">Disdukcapil Kota Semarang</p>
           </div>
           <nav className="flex-1 p-space-md space-y-space-xs overflow-y-auto" role="navigation" aria-label="Admin navigation">
@@ -148,8 +148,10 @@ export default function AdminPage() {
           <div className="mx-auto max-w-7xl px-gutter py-space-xl lg:px-space-xl">
             {/* Mobile Header */}
             <div className="lg:hidden mb-space-lg flex items-center justify-between">
-              <h1 className="text-headline-lg font-bold text-on-surface">Admin Panel</h1>
+              <h1 className="text-headline-lg font-bold text-on-surface">Panel Admin</h1>
+              <label htmlFor="admin-tab" className="sr-only">Pilih bagian panel admin</label>
               <select
+                id="admin-tab"
                 value={activeTab}
                 onChange={(e) => setActiveTab(e.target.value as typeof activeTab)}
                 className="min-h-touch rounded-xl border border-neutral-border bg-surface px-space-md py-space-sm text-label-md text-on-surface"
@@ -256,7 +258,12 @@ export default function AdminPage() {
                         <span className="px-space-md py-space-sm rounded-full bg-surface-container text-on-surface-variant text-label-md font-medium">
                           {topic.count} pertanyaan
                         </span>
-                        <Button variant="ghost" className="text-on-surface-variant hover:text-primary p-space-sm">
+                        <Button
+                          variant="ghost"
+                          className="text-on-surface-variant hover:text-primary p-space-sm"
+                          aria-label={`Lihat pertanyaan belum terjawab tentang ${topic.topic}`}
+                          onClick={() => { setSearchQuery(topic.topic); setActiveTab('unanswered'); }}
+                        >
                           <Eye className="w-4 h-4" aria-hidden />
                         </Button>
                       </div>
@@ -287,6 +294,7 @@ export default function AdminPage() {
                     </div>
                     <select
                       value={statusFilter}
+                      aria-label="Filter status"
                       onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
                       className="min-h-touch rounded-xl border border-neutral-border bg-surface px-space-md py-space-sm text-label-md text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed"
                     >
@@ -336,16 +344,7 @@ export default function AdminPage() {
                                   </span>
                                 </div>
                               </div>
-                              <div className="flex flex-wrap items-center gap-space-sm">
-                                <Button variant="ghost" className="text-on-surface-variant hover:text-primary p-space-sm">
-                                  <Eye className="w-4 h-4" aria-hidden />
-                                  <span className="hidden sm:inline">Detail</span>
-                                </Button>
-                                <Button variant="ghost" className="text-success hover:text-success p-space-sm">
-                                  <CheckCircle className="w-4 h-4" aria-hidden />
-                                  <span className="hidden sm:inline">Tandai</span>
-                                </Button>
-                              </div>
+                              {/* Aksi ubah status belum tersedia lewat API; tidak menampilkan tombol yang tidak berfungsi. */}
                             </div>
                           </li>
                         );
@@ -377,6 +376,7 @@ export default function AdminPage() {
                     </div>
                     <select
                       value={statusFilter}
+                      aria-label="Filter status"
                       onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
                       className="min-h-touch rounded-xl border border-neutral-border bg-surface px-space-md py-space-sm text-label-md text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-fixed"
                     >
@@ -422,24 +422,7 @@ export default function AdminPage() {
                                   </span>
                                 </div>
                               </div>
-                              <div className="flex flex-wrap items-center gap-space-sm">
-                                <Button variant="ghost" className="text-on-surface-variant hover:text-primary p-space-sm">
-                                  <Eye className="w-4 h-4" aria-hidden />
-                                  <span className="hidden sm:inline">Tinjau</span>
-                                </Button>
-                                {r.status === 'new' && (
-                                  <Button variant="ghost" className="text-warning hover:text-warning p-space-sm">
-                                    <Clock className="w-4 h-4" aria-hidden />
-                                    <span className="hidden sm:inline">Proses</span>
-                                  </Button>
-                                )}
-                                {r.status === 'reviewing' && (
-                                  <Button variant="ghost" className="text-success hover:text-success p-space-sm">
-                                    <CheckCircle className="w-4 h-4" aria-hidden />
-                                    <span className="hidden sm:inline">Selesai</span>
-                                  </Button>
-                                )}
-                              </div>
+                              {/* Aksi ubah status laporan belum tersedia lewat API. */}
                             </div>
                           </li>
                         );
@@ -461,32 +444,23 @@ export default function AdminPage() {
                   {/* Retrieval Quality */}
                   <div className="bg-surface rounded-2xl border border-neutral-border p-space-lg shadow-card">
                     <h3 className="text-h3 font-semibold text-on-surface mb-space-lg">Kualitas Retrieval RAG</h3>
-                    {analytics.totalChats > 0 ? (
-                      <div className="space-y-space-md">
-                        <div className="text-body-md text-on-surface-variant text-center py-space-lg">
-                          <p>Data retrieval tersedia di analitik mendalam.</p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="text-body-md text-on-surface-variant text-center py-space-lg">
-                        <MessageSquare className="w-12 h-12 mx-auto text-on-surface-variant/30 mb-space-md" />
-                        <p>Belum ada data percakapan untuk analisis.</p>
-                      </div>
-                    )}
+                    <div className="text-body-md text-on-surface-variant text-center py-space-lg">
+                      <MessageSquare className="w-12 h-12 mx-auto text-on-surface-variant/30 mb-space-md" aria-hidden />
+                      <p>
+                        {analytics.totalChats > 0
+                          ? 'Belum tersedia. Skor retrieval per percakapan belum dicatat oleh sistem.'
+                          : 'Belum ada data percakapan untuk analisis.'}
+                      </p>
+                    </div>
                   </div>
 
                   {/* Response Time */}
                   <div className="bg-surface rounded-2xl border border-neutral-border p-space-lg shadow-card">
                     <h3 className="text-h3 font-semibold text-on-surface mb-space-lg">Waktu Respons Rata-rata</h3>
-                    {analytics.totalChats > 0 ? (
-                      <div className="text-body-md text-on-surface-variant text-center py-space-lg">
-                        <p>Data waktu respons tersedia di analitik.</p>
-                      </div>
-                    ) : (
-                      <div className="text-body-md text-on-surface-variant text-center py-space-lg">
-                        <p>Belum ada data waktu respons.</p>
-                      </div>
-                    )}
+                    <div className="text-body-md text-on-surface-variant text-center py-space-lg">
+                      <Clock className="w-12 h-12 mx-auto text-on-surface-variant/30 mb-space-md" aria-hidden />
+                      <p>Belum tersedia. Waktu respons belum dicatat oleh sistem.</p>
+                    </div>
                   </div>
                 </div>
 

@@ -31,7 +31,7 @@ export function LayoutSwitcher({
         {id.nav.skipToContent}
       </a>
       <SiteHeader adminRole={adminRole} userEmail={userEmail} isLoggedIn={isLoggedIn} />
-      <main id="konten" className="flex-1">
+      <main id="konten" className="flex min-h-0 flex-1 flex-col">
         {children}
       </main>
       <SiteFooter />

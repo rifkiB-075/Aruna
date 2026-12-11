@@ -188,8 +188,8 @@ export async function processChat(
     return {
       answer: fallbackAnswer,
       status: "fallback",
-      sourceIds: retrieval.sourceIds,
-      citations,
+      sourceIds: [],
+      citations: [],
       retrievalScore: maxScore,
       containsPII: false,
       diagnostic,
@@ -285,10 +285,10 @@ export async function processChat(
         
         chatLogger.error({ diagnostic }, "Gangguan: semua percobaan LLM gagal");
         return {
-          answer: "Mohon maaf, ada gangguan teknis. Silakan coba lagi sebentar atau hubungi Panduan Layanan.",
+          answer: `Maaf, ada gangguan teknis saat ini sehingga saya tidak dapat menjawab dari sumber resmi. Silakan coba lagi sebentar atau hubungi ${env.OFFICIAL_CHANNEL_TEXT}.`,
           status: "fallback",
-          sourceIds: retrieval.sourceIds,
-          citations,
+          sourceIds: [],
+          citations: [],
           retrievalScore: maxScore,
           containsPII: false,
           diagnostic,
@@ -306,10 +306,10 @@ export async function processChat(
     
     chatLogger.warn({ diagnostic, finishReason: lastFinishReason }, "Gangguan: jawaban terpotong");
     return {
-      answer: "Mohon maaf, jawaban terputus. Silakan coba lagi.",
+      answer: `Maaf, jawaban terputus karena gangguan teknis. Silakan coba lagi sebentar atau hubungi ${env.OFFICIAL_CHANNEL_TEXT}.`,
       status: "fallback",
-      sourceIds: retrieval.sourceIds,
-      citations,
+      sourceIds: [],
+      citations: [],
       retrievalScore: maxScore,
       containsPII: false,
       diagnostic,
@@ -325,10 +325,10 @@ export async function processChat(
 
     chatLogger.warn({ diagnostic }, "Gangguan: jawaban kosong");
     return {
-      answer: "Mohon maaf, ada gangguan teknis. Silakan coba lagi sebentar atau hubungi Panduan Layanan.",
+      answer: `Maaf, ada gangguan teknis saat ini sehingga saya tidak dapat menjawab dari sumber resmi. Silakan coba lagi sebentar atau hubungi ${env.OFFICIAL_CHANNEL_TEXT}.`,
       status: "fallback",
-      sourceIds: retrieval.sourceIds,
-      citations,
+      sourceIds: [],
+      citations: [],
       retrievalScore: maxScore,
       containsPII: false,
       diagnostic,
@@ -401,8 +401,8 @@ export async function processChat(
         return {
           answer: fallbackAnswer,
           status: "fallback",
-          sourceIds: retrieval.sourceIds,
-          citations,
+          sourceIds: [],
+          citations: [],
           retrievalScore: maxScore,
           containsPII: false,
           diagnostic,
@@ -420,8 +420,8 @@ export async function processChat(
     return {
       answer: fallbackAnswer,
       status: "fallback",
-      sourceIds: retrieval.sourceIds,
-      citations,
+      sourceIds: [],
+      citations: [],
       retrievalScore: maxScore,
       containsPII: false,
       diagnostic,
@@ -490,8 +490,8 @@ Terjemahan Bahasa Jawa:`;
     return {
       answer: fallbackAnswer,
       status: "fallback",
-      sourceIds: retrieval.sourceIds,
-      citations,
+      sourceIds: [],
+      citations: [],
       retrievalScore: maxScore,
       containsPII: false,
       diagnostic,

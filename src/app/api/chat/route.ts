@@ -73,7 +73,8 @@ export async function POST(req: Request) {
     message: result.answer ?? "",
     channel: channel.text,
     piiWarning: result.piiWarning,
-    citations: result.citations,
+    // Sitasi hanya untuk jawaban yang benar-benar memakai sumber.
+    citations: result.status === "answered" ? result.citations : [],
     chat_event_id: chatEventId,
     session_id: sessionId, // Return session_id untuk frontend
   });

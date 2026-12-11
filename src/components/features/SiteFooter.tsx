@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ConsentSettingsButton } from '@/components/features/ConsentBanner';
 
 export function SiteFooter() {
   return (
@@ -14,6 +15,22 @@ export function SiteFooter() {
           <Link href="/konten" className="inline-flex min-h-touch items-center text-body-md no-underline">
             Panduan Layanan
           </Link>
+          <Link href="/layanan/ktp-el" className="inline-flex min-h-touch items-center text-body-md no-underline">
+            KTP-el
+          </Link>
+          <Link href="/layanan/kk" className="inline-flex min-h-touch items-center text-body-md no-underline">
+            Kartu Keluarga
+          </Link>
+          <Link href="/layanan/akta" className="inline-flex min-h-touch items-center text-body-md no-underline">
+            Akta
+          </Link>
+          <Link href="/layanan/pindah-datang" className="inline-flex min-h-touch items-center text-body-md no-underline">
+            Pindah / Datang
+          </Link>
+          <Link href="/layanan/ikd" className="inline-flex min-h-touch items-center text-body-md no-underline">
+            IKD
+          </Link>
+          <ConsentSettingsButton />
         </nav>
       </div>
     </footer>

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { validateFile, type UploadInput } from "./validation";
-import { extractText } from "./extraction";
+import { extractText, isPlaceholderText } from "./extraction";
 import { chunkText } from "./chunking";
 import { getEmbedder } from "@/lib/ai/gateway";
 import { scanAndRedact } from "@/lib/privacy";
@@ -95,6 +95,12 @@ export async function ingestDocument(
 
     // 5. Ekstraksi teks
     const extracted = await extractText(input.file);
+
+    // Ekstraksi gagal/placeholder tidak boleh lanjut menjadi chunk:
+    // sumber gagal ditandai failed dan tidak pernah siap ditinjau.
+    if (!extracted.text.trim() || isPlaceholderText(extracted.text) || extracted.text.trim().split(/\s+/).length < 20) {
+      throw new Error("Ekstraksi teks gagal atau dokumen hampir kosong. Periksa berkas lalu unggah ulang.");
+    }
 
     // 6. Scan PII (warning, tidak blokir ingestion untuk dokumen admin)
     const piiScan = scanAndRedact(extracted.text);

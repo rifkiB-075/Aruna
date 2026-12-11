@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- wilayah scroll tabel harus dapat difokus pengguna keyboard agar konten yang digeser dapat dijangkau tanpa mouse */
 
 import { useState, useEffect, useCallback } from 'react';
 import {
@@ -120,7 +121,13 @@ export default function SourcesPage() {
   useEffect(() => {
     fetchSources();
     fetchServiceTypes();
+    fetch('/api/auth/role')
+      .then((r) => r.json())
+      .then((d) => setRole(d.role ?? null))
+      .catch(() => setRole(null));
   }, [fetchSources, fetchServiceTypes]);
+
+  const isEditor = role === 'editor';
 
   const handleUpload = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -227,7 +234,17 @@ export default function SourcesPage() {
               </p>
             </div>
 
-            {/* Upload Form */}
+            {/* Upload Form: hanya untuk Editor (API /api/ingest menolak peran lain) */}
+            {role !== null && !isEditor ? (
+              <Card className="mb-space-lg">
+                <CardContent className="p-space-md">
+                  <p className="text-body-md text-on-surface">
+                    <strong>Unggah dokumen tidak tersedia untuk peran Anda.</strong> Hanya Editor yang dapat
+                    mengunggah dokumen sumber. Anda tetap dapat melihat daftar dan meninjau dokumen sesuai peran.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : isEditor ? (
             <Card className="mb-space-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-space-sm">
@@ -249,7 +266,7 @@ export default function SourcesPage() {
                     <div>
                       <Label htmlFor="serviceTypeId">Jenis Layanan</Label>
                       <Select value={formData.serviceTypeId} onValueChange={(v) => setFormData({ ...formData, serviceTypeId: v })}>
-                        <SelectTrigger className="mt-space-sm">
+                        <SelectTrigger id="serviceTypeId" aria-label="Jenis layanan" className="mt-space-sm">
                           <SelectValue placeholder="Pilih layanan" />
                         </SelectTrigger>
                         <SelectContent>
@@ -281,6 +298,7 @@ export default function SourcesPage() {
                 </form>
               </CardContent>
             </Card>
+            ) : null}
 
             {/* Filters */}
             <Card className="mb-space-lg">
@@ -291,13 +309,14 @@ export default function SourcesPage() {
                     <Input
                       type="search"
                       placeholder="Cari judul dokumen..."
+                      aria-label="Cari judul dokumen"
                       value={searchQuery}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
                       className="pl-10"
                     />
                   </div>
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-full sm:w-48">
+                    <SelectTrigger aria-label="Filter status dokumen" className="w-full sm:w-48">
                       <SelectValue placeholder="Semua Status" />
                     </SelectTrigger>
                     <SelectContent>
@@ -310,7 +329,7 @@ export default function SourcesPage() {
                     </SelectContent>
                   </Select>
                   <Select value={serviceTypeFilter} onValueChange={setServiceTypeFilter}>
-                    <SelectTrigger className="w-full sm:w-48">
+                    <SelectTrigger aria-label="Filter jenis layanan dokumen" className="w-full sm:w-48">
                       <SelectValue placeholder="Semua Layanan" />
                     </SelectTrigger>
                     <SelectContent>
@@ -345,7 +364,15 @@ export default function SourcesPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <div
+                    className="overflow-x-auto"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Tabel dokumen sumber. Geser horizontal untuk melihat kolom status dan aksi."
+                  >
+                    <p className="px-space-md pt-space-sm text-label-md text-on-surface-variant lg:hidden">
+                      Geser tabel ke samping untuk melihat status dan tombol aksi.
+                    </p>
                     <table className="w-full min-w-[56rem]" role="table">
                       <thead>
                         <tr className="bg-surface-container border-b border-neutral-border">

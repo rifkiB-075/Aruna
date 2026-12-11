@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import "./globals.css";
 import { LayoutSwitcher } from "@/components/features/LayoutSwitcher";
 import { getSessionInfo } from "@/modules/auth";
+import { getSiteUrl } from "@/lib/config/channel";
 
 const font = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -11,7 +12,11 @@ const font = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Aruna: Portal Edukasi Disdukcapil",
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: "Aruna: Portal Edukasi Disdukcapil",
+    template: "%s | Aruna",
+  },
   description:
     "Portal untuk sosialisasi dan edukasi layanan administrasi kependudukan. Pengajuan dokumen dilakukan melalui kanal resmi Disdukcapil.",
 };
