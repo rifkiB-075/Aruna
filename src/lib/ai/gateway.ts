@@ -27,13 +27,17 @@ export function parseOpenRouterApiKeys(env: {
   OPENROUTER_API_KEY?: string;
   OPENROUTER_API_KEYS?: string;
 }): string[] {
-  const dariDaftar = (env.OPENROUTER_API_KEYS ?? "")
-    .split(",")
-    .map((key) => key.trim())
-    .filter((key) => key.length > 0);
-  const tunggal = env.OPENROUTER_API_KEY?.trim();
-  const semua = tunggal ? [...dariDaftar, tunggal] : dariDaftar;
-  return [...new Set(semua)];
+  // Kedua variabel boleh berisi daftar pisah koma. Nilai tunggal yang
+  // berisi koma TIDAK boleh diperlakukan sebagai satu key: header
+  // Authorization akan membawa "key1,key2,..." dan provider menolaknya
+  // dengan 401. Urutan: OPENROUTER_API_KEYS lebih dulu, lalu
+  // OPENROUTER_API_KEY; duplikat dibuang.
+  const split = (value: string | undefined): string[] =>
+    (value ?? "")
+      .split(",")
+      .map((key) => key.trim())
+      .filter((key) => key.length > 0);
+  return [...new Set([...split(env.OPENROUTER_API_KEYS), ...split(env.OPENROUTER_API_KEY)])];
 }
 
 function openRouterKeys(env: ServerEnv): string[] {

@@ -21,6 +21,14 @@ describe("parseOpenRouterApiKeys", () => {
     expect(parseOpenRouterApiKeys({ OPENROUTER_API_KEY: "sk-or-1" })).toEqual(["sk-or-1"]);
   });
 
+  it("memecah OPENROUTER_API_KEY yang berisi daftar pisah koma menjadi banyak key", () => {
+    // Regresi nyata di .env.local: 4 key ditulis di variabel tunggal
+    // sehingga terbaca sebagai 1 key dan provider menjawab 401.
+    expect(
+      parseOpenRouterApiKeys({ OPENROUTER_API_KEY: "sk-or-1,sk-or-2, sk-or-3 ,sk-or-4" })
+    ).toEqual(["sk-or-1", "sk-or-2", "sk-or-3", "sk-or-4"]);
+  });
+
   it("membuang entri kosong dan duplikat", () => {
     expect(
       parseOpenRouterApiKeys({
