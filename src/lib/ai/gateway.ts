@@ -17,13 +17,38 @@ const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 let _llm: LLMProvider | undefined;
 let _embedder: EmbeddingProvider | undefined;
 
-function openRouterKey(env: ServerEnv): string {
-  if (!env.OPENROUTER_API_KEY) {
+/**
+ * Daftar API key OpenRouter untuk chat LLM: isi OPENROUTER_API_KEYS
+ * (pisah koma) lebih dulu, lalu OPENROUTER_API_KEY bila ada dan belum
+ * tercantum. Urutan dipertahankan, duplikat dibuang. Nilai key tidak
+ * pernah dicatat ke log atau pesan error.
+ */
+export function parseOpenRouterApiKeys(env: {
+  OPENROUTER_API_KEY?: string;
+  OPENROUTER_API_KEYS?: string;
+}): string[] {
+  const dariDaftar = (env.OPENROUTER_API_KEYS ?? "")
+    .split(",")
+    .map((key) => key.trim())
+    .filter((key) => key.length > 0);
+  const tunggal = env.OPENROUTER_API_KEY?.trim();
+  const semua = tunggal ? [...dariDaftar, tunggal] : dariDaftar;
+  return [...new Set(semua)];
+}
+
+function openRouterKeys(env: ServerEnv): string[] {
+  const keys = parseOpenRouterApiKeys(env);
+  if (keys.length === 0) {
     throw new Error(
-      "OPENROUTER_API_KEY belum diisi. Tambahkan kuncinya di .env.local saat AI_PROVIDER=openrouter."
+      "OPENROUTER_API_KEYS atau OPENROUTER_API_KEY belum diisi. Tambahkan minimal satu kunci di .env.local saat AI_PROVIDER=openrouter."
     );
   }
-  return env.OPENROUTER_API_KEY;
+  return keys;
+}
+
+function openRouterKey(env: ServerEnv): string {
+  // Embedding tetap memakai key pertama; pool rotasi hanya untuk chat LLM.
+  return openRouterKeys(env)[0]!;
 }
 
 function openRouterHeaders(env: ServerEnv): Record<string, string> {
@@ -70,7 +95,9 @@ export function getLLM(): LLMProvider {
       case "xai":
       case "openrouter":
         _llm = new OpenAILLMAdapter({
-          apiKey: llmApiKey(provider, env),
+          // OpenRouter: rotasi banyak key. Provider OpenAI-compatible lain: satu key.
+          apiKeys: provider === "openrouter" ? openRouterKeys(env) : undefined,
+          apiKey: provider === "openrouter" ? undefined : llmApiKey(provider, env),
           model: env.AI_MODEL,
           baseURL: openAICompatibleBaseURL(provider),
           extraHeaders: extraHeadersFor(provider, env),

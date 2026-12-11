@@ -25,6 +25,13 @@ const serverSchema = z.object({
   AI_API_KEY: z.string().min(1),
   /** Khusus provider OpenRouter. Tidak dipakai bila AI_PROVIDER bukan openrouter. */
   OPENROUTER_API_KEY: optionalNonEmpty,
+  /**
+   * Daftar API key OpenRouter dipisah koma untuk fitur chat (Tanya Asisten).
+   * AI Gateway merotasi key per permintaan dan mencoba key berikutnya bila
+   * key sebelumnya kena 429/401/403. Boleh dikosongkan bila hanya memakai
+   * OPENROUTER_API_KEY. Hanya di server, jangan pernah di-commit.
+   */
+  OPENROUTER_API_KEYS: optionalNonEmpty,
   OPENROUTER_SITE_URL: optionalUrl,
   OPENROUTER_APP_NAME: optionalNonEmpty,
   /** Daftar model gratis dipisah koma untuk fallback otomatis OpenRouter. */

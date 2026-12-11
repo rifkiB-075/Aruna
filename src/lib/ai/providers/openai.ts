@@ -5,7 +5,14 @@ import type { LLMProvider, GenerateInput, GenerateOutput, GenerateChunk } from "
  * Provider yang butuh header tambahan (mis. atribusi OpenRouter) dapat mengisinya lewat extraHeaders.
  */
 export interface OpenAIAdapterConfig {
-  apiKey: string;
+  /** Satu API key. Pakai salah satu dari apiKey/apiKeys. */
+  apiKey?: string;
+  /**
+   * Banyak API key (mis. pool OpenRouter). Dipakai bergiliran per permintaan;
+   * bila satu key kena 429/401/403, key berikutnya dicoba untuk permintaan
+   * yang sama. Key pertama dari apiKey (bila ada) ditambahkan di akhir pool.
+   */
+  apiKeys?: string[];
   model: string;
   /** Default OpenAI. Untuk xAI/OpenRouter isi base URL masing-masing. */
   baseURL?: string;
@@ -109,8 +116,34 @@ function errorMessage(status: number, detail: string): string {
   return `LLM API error ${status}${suffix}`;
 }
 
+/** Error HTTP provider; status dipakai untuk memutuskan apakah key lain dicoba. */
+class ProviderHttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number, detail: string) {
+    super(errorMessage(status, detail));
+    this.name = "ProviderHttpError";
+    this.status = status;
+  }
+}
+
+/**
+ * Status yang layak dicoba dengan API key lain: kuota/rate-limit key ini
+ * habis (429) atau key ini ditolak/tidak valid (401/403). Status lain
+ * (mis. 400) adalah kesalahan permintaan dan sama untuk semua key.
+ */
+function isRetryableWithNextKey(status: number): boolean {
+  return status === 429 || status === 401 || status === 403;
+}
+
+function statusFromProviderError(error: ProviderError): number | undefined {
+  const code = typeof error.code === "string" ? Number(error.code) : error.code;
+  return typeof code === "number" && Number.isFinite(code) ? code : undefined;
+}
+
 export class OpenAILLMAdapter implements LLMProvider {
-  private readonly apiKey: string;
+  private readonly apiKeys: string[];
+  private nextKeyIndex = 0;
   private readonly model: string;
   private readonly baseURL: string;
   private readonly extraHeaders: Record<string, string>;
@@ -118,7 +151,16 @@ export class OpenAILLMAdapter implements LLMProvider {
   private readonly disableReasoning: boolean;
 
   constructor(config: OpenAIAdapterConfig) {
-    this.apiKey = config.apiKey;
+    const dariDaftar = (config.apiKeys ?? [])
+      .map((key) => key.trim())
+      .filter((key) => key.length > 0);
+    const tunggal = config.apiKey?.trim();
+    this.apiKeys = [...new Set(tunggal ? [...dariDaftar, tunggal] : dariDaftar)];
+    if (this.apiKeys.length === 0) {
+      throw new Error(
+        "OpenAILLMAdapter membutuhkan minimal satu API key (apiKey atau apiKeys)."
+      );
+    }
     this.model = config.model;
     this.baseURL = config.baseURL ?? "https://api.openai.com/v1";
     this.extraHeaders = config.extraHeaders ?? {};
@@ -126,10 +168,26 @@ export class OpenAILLMAdapter implements LLMProvider {
     this.disableReasoning = config.disableReasoning ?? false;
   }
 
-  private headers(): Record<string, string> {
+  /** Jumlah API key dalam pool (untuk diagnostik tanpa membocorkan key). */
+  get apiKeyCount(): number {
+    return this.apiKeys.length;
+  }
+
+  /**
+   * Urutan key untuk satu permintaan: mulai dari key berikutnya secara
+   * round-robin, lalu lanjut ke sisa key. Setiap key dicoba maksimal
+   * sekali per permintaan.
+   */
+  private keysForRequest(): string[] {
+    const start = this.nextKeyIndex % this.apiKeys.length;
+    this.nextKeyIndex = (this.nextKeyIndex + 1) % this.apiKeys.length;
+    return [...this.apiKeys.slice(start), ...this.apiKeys.slice(0, start)];
+  }
+
+  private headers(apiKey: string): Record<string, string> {
     return {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${this.apiKey}`,
+      Authorization: `Bearer ${apiKey}`,
       ...this.extraHeaders,
     };
   }
@@ -160,59 +218,108 @@ export class OpenAILLMAdapter implements LLMProvider {
   }
 
   async generate(input: GenerateInput): Promise<GenerateOutput> {
-    const controller = new AbortController();
     const timeoutMs = input.timeoutMs ?? 30000;
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    const keys = this.keysForRequest();
+    let lastError: Error | undefined;
 
-    try {
-      const response = await fetch(`${this.baseURL}/chat/completions`, {
-        method: "POST",
-        headers: this.headers(),
-        body: JSON.stringify(this.requestBody(input, false)),
-        signal: controller.signal,
-      });
+    for (let i = 0; i < keys.length; i++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
-      if (!response.ok) {
-        throw new Error(errorMessage(response.status, await readErrorDetail(response)));
+      try {
+        const response = await fetch(`${this.baseURL}/chat/completions`, {
+          method: "POST",
+          headers: this.headers(keys[i]!),
+          body: JSON.stringify(this.requestBody(input, false)),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new ProviderHttpError(response.status, await readErrorDetail(response));
+        }
+
+        const data = (await response.json()) as ChatCompletionResponse;
+        if (data.error) {
+          const detail = describeError(data.error).slice(0, MAX_ERROR_DETAIL_CHARS);
+          const status =
+            typeof data.error === "string" ? undefined : statusFromProviderError(data.error);
+          if (status !== undefined) {
+            throw new ProviderHttpError(status, detail);
+          }
+          throw new Error(`LLM API error${detail ? `: ${detail}` : ""}`);
+        }
+
+        const choice = data.choices?.[0];
+        return {
+          text: choice?.message?.content ?? "",
+          model: data.model ?? this.model,
+          finishReason: choice?.finish_reason,
+          usage: data.usage
+            ? {
+                completionTokens: data.usage.completion_tokens ?? 0,
+                reasoningTokens: data.usage.completion_tokens_details?.reasoning_tokens ?? 0,
+              }
+            : undefined,
+        };
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") {
+          throw new Error(`LLM timeout after ${timeoutMs}ms`);
+        }
+        lastError = err instanceof Error ? err : new Error(String(err));
+        const retryable =
+          lastError instanceof ProviderHttpError && isRetryableWithNextKey(lastError.status);
+        // Key lain hanya dicoba untuk 429/401/403 dan bila masih ada sisa key.
+        if (!retryable || i === keys.length - 1) {
+          break;
+        }
+      } finally {
+        clearTimeout(timeout);
       }
-
-      const data = (await response.json()) as ChatCompletionResponse;
-      if (data.error) {
-        const detail = describeError(data.error).slice(0, MAX_ERROR_DETAIL_CHARS);
-        throw new Error(`LLM API error${detail ? `: ${detail}` : ""}`);
-      }
-
-      const choice = data.choices?.[0];
-      return {
-        text: choice?.message?.content ?? "",
-        model: data.model ?? this.model,
-        finishReason: choice?.finish_reason,
-        usage: data.usage
-          ? {
-              completionTokens: data.usage.completion_tokens ?? 0,
-              reasoningTokens: data.usage.completion_tokens_details?.reasoning_tokens ?? 0,
-            }
-          : undefined,
-      };
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        throw new Error(`LLM timeout after ${timeoutMs}ms`);
-      }
-      throw err;
-    } finally {
-      clearTimeout(timeout);
     }
+
+    if (lastError && this.apiKeys.length > 1) {
+      throw new Error(
+        `${lastError.message} (semua ${this.apiKeys.length} API key sudah dicoba)`
+      );
+    }
+    throw lastError ?? new Error("LLM API error: tidak ada API key yang tersedia");
   }
 
   async *stream(input: GenerateInput): AsyncIterable<GenerateChunk> {
-    const response = await fetch(`${this.baseURL}/chat/completions`, {
-      method: "POST",
-      headers: this.headers(),
-      body: JSON.stringify(this.requestBody(input, true)),
-    });
+    // Rotasi key hanya sebelum chunk pertama terkirim; setelah streaming
+    // mulai, jawaban tidak diulang dengan key lain.
+    const keys = this.keysForRequest();
+    let response: Response | undefined;
+    let lastError: Error | undefined;
 
-    if (!response.ok) {
-      throw new Error(errorMessage(response.status, await readErrorDetail(response)));
+    for (let i = 0; i < keys.length; i++) {
+      const attempt = await fetch(`${this.baseURL}/chat/completions`, {
+        method: "POST",
+        headers: this.headers(keys[i]!),
+        body: JSON.stringify(this.requestBody(input, true)),
+      }).catch((err: unknown) => {
+        lastError = err instanceof Error ? err : new Error(String(err));
+        return undefined;
+      });
+
+      if (attempt?.ok) {
+        response = attempt;
+        break;
+      }
+      if (!attempt) break; // Error jaringan: jangan dobel menunggu key lain.
+
+      const status = attempt.status;
+      lastError = new ProviderHttpError(status, await readErrorDetail(attempt));
+      if (!isRetryableWithNextKey(status) || i === keys.length - 1) break;
+    }
+
+    if (!response) {
+      if (lastError instanceof ProviderHttpError && this.apiKeys.length > 1) {
+        throw new Error(
+          `${lastError.message} (semua ${this.apiKeys.length} API key sudah dicoba)`
+        );
+      }
+      throw lastError ?? new Error("LLM API error: tidak ada API key yang tersedia");
     }
 
     const reader = response.body?.getReader();
