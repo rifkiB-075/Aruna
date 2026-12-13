@@ -132,13 +132,30 @@ export async function createQuizWithQuestions(
   return { success: true, quizId };
 }
 
+/** Terima alias snake_case (answer_key/source_id) yang lazim ditulis tangan di JSON. */
+function normalizeUploadAliases(input: unknown): unknown {
+  if (!input || typeof input !== "object") return input;
+  const top = { ...(input as Record<string, unknown>) };
+  if (top.sourceId === undefined && top.source_id !== undefined) top.sourceId = top.source_id;
+  if (Array.isArray(top.questions)) {
+    top.questions = top.questions.map((item) => {
+      if (!item || typeof item !== "object") return item;
+      const q = { ...(item as Record<string, unknown>) };
+      if (q.answerKey === undefined && q.answer_key !== undefined) q.answerKey = q.answer_key;
+      if (q.sourceId === undefined && q.source_id !== undefined) q.sourceId = q.source_id;
+      return q;
+    });
+  }
+  return top;
+}
+
 /** Unggah soal dari berkas JSON editor; kunci harus sama persis dengan salah satu pilihan. */
 export async function uploadQuiz(
   supabase: SupabaseClient,
   actorId: string,
   input: unknown
 ): Promise<QuizResult> {
-  const parsed = quizUploadSchema.safeParse(input);
+  const parsed = quizUploadSchema.safeParse(normalizeUploadAliases(input));
   if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
   return createQuizWithQuestions(supabase, actorId, {
     title: parsed.data.title,

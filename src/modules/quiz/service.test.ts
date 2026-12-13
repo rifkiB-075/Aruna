@@ -278,6 +278,61 @@ describe("uploadQuiz", () => {
     expect(calls.some((c) => c.table === "quizzes" && c.operation === "insert")).toBe(false);
   });
 
+  it("sourceId satu kali di tingkat kuis berlaku untuk soal yang kosong", async () => {
+    const { client, calls } = setup();
+    const input = {
+      title: "Kuis KTP-el",
+      sourceId: SOURCE_ID,
+      questions: [{ ...validUpload.questions[0], sourceId: undefined }],
+    };
+    const result = await uploadQuiz(client, EDITOR, input);
+
+    expect(result.success).toBe(true);
+    const questionsInsert = calls.find((c) => c.table === "quiz_questions");
+    expect(questionsInsert?.payload).toMatchObject([{ source_id: SOURCE_ID }]);
+  });
+
+  it("UUID huruf besar berkurung kurawal dinormalkan", async () => {
+    const { client } = setup();
+    const input = {
+      ...validUpload,
+      questions: [{ ...validUpload.questions[0], sourceId: `{${SOURCE_ID.toUpperCase()}}` }],
+    };
+    const result = await uploadQuiz(client, EDITOR, input);
+    expect(result.success).toBe(true);
+  });
+
+  it("alias snake_case answer_key/source_id diterima", async () => {
+    const { client } = setup();
+    const input = {
+      title: "Kuis KTP-el",
+      questions: [
+        {
+          question: "Apa syarat utama pembuatan KTP-el?",
+          options: ["Memiliki Kartu Keluarga (KK)", "Memiliki akta kelahiran"],
+          answer_key: "Memiliki Kartu Keluarga (KK)",
+          explanation: "Syarat utamanya adalah memiliki Kartu Keluarga (KK).",
+          source_id: SOURCE_ID,
+        },
+      ],
+    };
+    const result = await uploadQuiz(client, EDITOR, input);
+    expect(result.success).toBe(true);
+  });
+
+  it("placeholder contoh tanpa sumber di mana pun ditolak dengan pesan yang bisa ditindaklanjuti", async () => {
+    const { client, calls } = setup();
+    const input = {
+      ...validUpload,
+      questions: [{ ...validUpload.questions[0], sourceId: "uuid-sumber-aktif" }],
+    };
+    const result = await uploadQuiz(client, EDITOR, input);
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("sourceId");
+    expect(calls.some((c) => c.table === "quizzes" && c.operation === "insert")).toBe(false);
+  });
+
   it("menolak soal yang sumbernya tidak aktif", async () => {
     const { client, calls } = setup("inactive");
     const result = await uploadQuiz(client, EDITOR, validUpload);

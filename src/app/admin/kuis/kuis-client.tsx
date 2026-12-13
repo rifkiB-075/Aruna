@@ -69,6 +69,68 @@ function sourceTitleOf(q: QuizQuestionAdmin): string {
   return src?.title ?? 'Sumber tidak terbaca';
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function normalizeSourceId(value: unknown): string {
+  return typeof value === 'string'
+    ? value.trim().replace(/^\{|\}$/g, '').trim().toLowerCase()
+    : '';
+}
+
+/**
+ * Siapkan JSON unggahan: terima alias snake_case, normalkan UUID, dan isi
+ * sourceId dari pilihan form hanya untuk soal yang kosong/tidak valid
+ * (mis. masih berisi contoh). Soal dengan UUID valid tidak diubah.
+ */
+function prepareUploadPayload(
+  parsed: unknown,
+  selectedSourceId: string
+): { payload: unknown } | { error: string } {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { error: 'Berkas harus berisi objek JSON dengan "title" dan "questions".' };
+  }
+  const top = { ...(parsed as Record<string, unknown>) };
+  const selected = normalizeSourceId(selectedSourceId);
+  const usableSelected = UUID_RE.test(selected) ? selected : '';
+
+  if (top.sourceId === undefined && top.source_id !== undefined) top.sourceId = top.source_id;
+  if (top.sourceId !== undefined) {
+    const normalized = normalizeSourceId(top.sourceId);
+    top.sourceId = UUID_RE.test(normalized) ? normalized : usableSelected || normalized;
+  } else if (usableSelected) {
+    top.sourceId = usableSelected;
+  }
+
+  if (!Array.isArray(top.questions)) return { payload: top };
+
+  const questions: unknown[] = [];
+  for (let i = 0; i < top.questions.length; i++) {
+    const raw = top.questions[i];
+    if (!raw || typeof raw !== 'object') {
+      questions.push(raw);
+      continue;
+    }
+    const q = { ...(raw as Record<string, unknown>) };
+    if (q.answerKey === undefined && q.answer_key !== undefined) q.answerKey = q.answer_key;
+    if (q.sourceId === undefined && q.source_id !== undefined) q.sourceId = q.source_id;
+    const normalized = normalizeSourceId(q.sourceId);
+    if (UUID_RE.test(normalized)) {
+      q.sourceId = normalized;
+    } else if (usableSelected) {
+      q.sourceId = usableSelected;
+    } else if (typeof top.sourceId === 'string' && UUID_RE.test(top.sourceId)) {
+      q.sourceId = top.sourceId;
+    } else {
+      return {
+        error: `Soal ke-${i + 1}: sourceId belum berupa UUID sumber aktif. Pilih sumber resmi pada form unggah ini, atau isi UUID sumber pada soal atau di tingkat kuis berkas.`,
+      };
+    }
+    questions.push(q);
+  }
+  top.questions = questions;
+  return { payload: top };
+}
+
 export default function KuisClient({ role, userId }: { role: string; userId: string }) {
   const [items, setItems] = useState<QuizAdmin[]>([]);
   const [sources, setSources] = useState<SourceOption[]>([]);
@@ -81,6 +143,7 @@ export default function KuisClient({ role, userId }: { role: string; userId: str
   const [genCount, setGenCount] = useState('5');
   const [generating, setGenerating] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadSourceId, setUploadSourceId] = useState('');
 
   const [reviewing, setReviewing] = useState<QuizAdmin | null>(null);
   const [rejectNote, setRejectNote] = useState('');
@@ -168,10 +231,15 @@ export default function KuisClient({ role, userId }: { role: string; userId: str
         toast.error('Berkas bukan JSON yang valid');
         return;
       }
+      const prepared = prepareUploadPayload(parsed, uploadSourceId);
+      if ('error' in prepared) {
+        toast.error(prepared.error);
+        return;
+      }
       const res = await fetch('/api/admin/quiz/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(parsed),
+        body: JSON.stringify(prepared.payload),
       });
       const data = await res.json();
       if (data.success) {
@@ -312,10 +380,30 @@ export default function KuisClient({ role, userId }: { role: string; userId: str
                 <Upload className="w-5 h-5 text-primary" aria-hidden /> Unggah berkas soal (JSON)
               </h2>
               <p className="text-body-md text-on-surface-variant mt-space-sm">
-                Berkas JSON berisi judul dan daftar soal. Setiap soal wajib memiliki sumber resmi
-                aktif (`sourceId`) dan kunci jawaban yang sama persis dengan salah satu pilihan.
-                Jangan menulis NIK atau data pribadi warga.
+                Berkas JSON berisi judul dan daftar soal. Setiap soal wajib bersumber dari sumber
+                resmi aktif — cukup pilih sumber di bawah ini, atau isi `sourceId` (UUID sumber)
+                pada tiap soal / sekali di tingkat kuis. Kunci jawaban harus sama persis dengan
+                salah satu pilihan. Jangan menulis NIK atau data pribadi warga.
               </p>
+              <div className="mt-space-md">
+                <Label htmlFor="uploadSource">Sumber resmi untuk berkas ini</Label>
+                <select
+                  id="uploadSource"
+                  value={uploadSourceId}
+                  onChange={(e) => setUploadSourceId(e.target.value)}
+                  className={`${selectClass} mt-space-sm`}
+                >
+                  <option value="">Tidak dipilih — pakai sourceId dari berkas</option>
+                  {sources.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-body-md text-on-surface-variant mt-space-xs">
+                  Dipakai otomatis untuk soal yang `sourceId`-nya kosong atau belum berupa UUID.
+                </p>
+              </div>
               <div className="mt-space-md">
                 <Label htmlFor="quizFile">Berkas JSON soal</Label>
                 <Input
@@ -344,12 +432,15 @@ export default function KuisClient({ role, userId }: { role: string; userId: str
       "question": "Isi pertanyaan?",
       "options": ["Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D"],
       "answerKey": "Pilihan A",
-      "explanation": "Penjelasan sesuai sumber resmi.",
-      "sourceId": "uuid-sumber-aktif"
+      "explanation": "Penjelasan sesuai sumber resmi."
     }
   ]
 }`}
                 </pre>
+                <p className="text-body-md text-on-surface-variant mt-space-xs">
+                  Tanpa pilihan sumber di form ini, tambahkan isian sourceId berisi UUID sumber
+                  pada tiap soal, atau sekali di tingkat atas di samping title.
+                </p>
               </details>
             </CardContent>
           </Card>
