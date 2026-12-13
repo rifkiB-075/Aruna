@@ -48,7 +48,22 @@ const serverSchema = z.object({
   EMBEDDING_API_KEY: optionalNonEmpty,
   EMBEDDING_DIMENSIONS: z.coerce.number().int().positive(),
   RAG_RELEVANCE_THRESHOLD: z.coerce.number().min(0).max(1),
+  /**
+   * Ambang bawah zona klarifikasi (T_rendah). Boleh kosong: berarti sama
+   * dengan RAG_RELEVANCE_THRESHOLD (T_tinggi), sehingga zona klarifikasi
+   * nonaktif. Nilai final disetel maintainer dari hasil eval (ADR 0017).
+   */
+  RAG_CLARIFY_THRESHOLD: z.coerce.number().min(0).max(1).optional(),
   RAG_TOP_K: z.coerce.number().int().positive().default(5),
+  /**
+   * Versi prompt sistem aktif. Default tetap system.v4; beralih ke system.v5
+   * hanya lewat env ini setelah eval:rag lolos (keputusan maintainer).
+   */
+  AI_SYSTEM_PROMPT_VERSION: z
+    .enum(["system.v1", "system.v2", "system.v3", "system.v4", "system.v5"])
+    .default("system.v4"),
+  /** Timeout normalisasi query dalam milidetik; gagal berarti pakai pertanyaan asli. */
+  AI_NORMALIZE_TIMEOUT_MS: z.coerce.number().int().positive().default(2000),
   OFFICIAL_CHANNEL_TEXT: z.string().min(1),
   OFFICIAL_CHANNEL_URL: z.string().url().optional(),
   CHAT_MAX_INPUT_CHARS: z.coerce.number().int().positive().default(1000),
@@ -58,7 +73,27 @@ const serverSchema = z.object({
   RETENTION_DAYS_CHAT_EVENTS: z.coerce.number().int().positive().default(90),
   QUOTA_ANON_PER_DAY: z.coerce.number().int().positive().default(5),
   QUOTA_USER_PER_DAY: z.coerce.number().int().positive().default(20),
+}).superRefine((env, ctx) => {
+  if (
+    env.RAG_CLARIFY_THRESHOLD !== undefined &&
+    env.RAG_CLARIFY_THRESHOLD > env.RAG_RELEVANCE_THRESHOLD
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["RAG_CLARIFY_THRESHOLD"],
+      message: "RAG_CLARIFY_THRESHOLD tidak boleh lebih besar dari RAG_RELEVANCE_THRESHOLD",
+    });
+  }
 });
+
+/** Ambang efektif: T_tinggi dari env yang sudah ada; T_rendah default sama dengan T_tinggi. */
+export function getRelevanceThresholds(): { tinggi: number; rendah: number } {
+  const env = getServerEnv();
+  return {
+    tinggi: env.RAG_RELEVANCE_THRESHOLD,
+    rendah: env.RAG_CLARIFY_THRESHOLD ?? env.RAG_RELEVANCE_THRESHOLD,
+  };
+}
 
 export type ServerEnv = z.infer<typeof serverSchema>;
 

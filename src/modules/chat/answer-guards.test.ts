@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  NoContextMarkerDetector,
+  containsNoContextMarker,
   detectKtpCondition,
   findConsistencyIssues,
   stripContradictoryLines,
   stripRawSourceLeaks,
+  validateGroundedAnswer,
 } from "./answer-guards";
 
 describe("detectKtpCondition", () => {
@@ -105,6 +108,66 @@ describe("stripRawSourceLeaks", () => {
     const cleaned = stripRawSourceLeaks(answer);
 
     expect(cleaned).toBe("Jawaban ringkas: bawa KTP lama yang rusak [1].");
+  });
+});
+
+describe("deteksi NO_CONTEXT_MARKER", () => {
+  it("menemukan marker utuh dalam teks", () => {
+    expect(containsNoContextMarker("[[TIDAK_CUKUP]]")).toBe(true);
+    expect(containsNoContextMarker("Jawaban biasa [1].")).toBe(false);
+  });
+
+  it("menemukan marker yang terpotong antar-chunk stream", () => {
+    const detector = new NoContextMarkerDetector();
+    expect(detector.push("Baik, [[TIDAK_")).toBe(false);
+    expect(detector.push("CUKUP]]")).toBe(true);
+  });
+
+  it("tidak false-positive pada kemiripan parsial yang tidak pernah lengkap", () => {
+    const detector = new NoContextMarkerDetector();
+    expect(detector.push("[[TIDAK_")).toBe(false);
+    expect(detector.push("pernah cukup")).toBe(false);
+    expect(detector.detected).toBe(false);
+  });
+});
+
+describe("validateGroundedAnswer", () => {
+  const context = "[1] Biaya akta gratis. [2] Selesai dalam 3 hari kerja. Kontak resmi https://sidnok.example.resmi/";
+
+  it("lolos bila sitasi dan angka berasal dari konteks", () => {
+    expect(validateGroundedAnswer("Biaya akta gratis [1], selesai 3 hari [2].", context, 2).ok).toBe(true);
+  });
+
+  it("gagal bila tanpa sitasi", () => {
+    const result = validateGroundedAnswer("Biaya akta gratis.", context, 2);
+    expect(result.ok).toBe(false);
+    expect(result.reasons).toContain("tanpa_sitasi");
+  });
+
+  it("gagal bila sitasi di luar rentang chunk", () => {
+    expect(validateGroundedAnswer("Biaya akta gratis [3].", context, 2).reasons).toContain(
+      "sitasi_di_luar_rentang"
+    );
+    expect(validateGroundedAnswer("Biaya akta gratis [1, 9].", context, 2).ok).toBe(false);
+  });
+
+  it("gagal bila angka tidak ada di konteks", () => {
+    expect(validateGroundedAnswer("Biayanya Rp75000 [1].", context, 2).reasons).toContain(
+      "angka_di_luar_konteks"
+    );
+  });
+
+  it("gagal bila tautan tidak ada di konteks, lolos bila tautan berasal dari konteks", () => {
+    expect(
+      validateGroundedAnswer("Buka https://sidnok.example.resmi/ [1].", context, 2).ok
+    ).toBe(true);
+    expect(
+      validateGroundedAnswer("Buka https://palsu.example/urus [1].", context, 2).reasons
+    ).toContain("kontak_di_luar_konteks");
+  });
+
+  it("gagal bila marker tidak cukup muncul", () => {
+    expect(validateGroundedAnswer("[[TIDAK_CUKUP]]", context, 2).reasons).toContain("marker_tidak_cukup");
   });
 });
 
