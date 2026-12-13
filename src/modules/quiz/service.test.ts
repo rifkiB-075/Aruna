@@ -333,6 +333,24 @@ describe("uploadQuiz", () => {
     expect(calls.some((c) => c.table === "quizzes" && c.operation === "insert")).toBe(false);
   });
 
+  it("UUID pola berulang (variant tidak RFC) diterima sebagai format selama sumbernya aktif", async () => {
+    const repeated = "11111111-1111-1111-1111-111111111111";
+    const { client } = createMockClient({
+      "sources:select": {
+        data: [
+          { id: repeated, title: "Panduan Uji", status: "active", effective_date: "2026-01-01", review_due_date: null },
+        ],
+        error: null,
+      },
+      "quizzes:insert": { data: { id: "quiz-3" }, error: null },
+      "quiz_questions:insert": { data: null, error: null },
+      "audit_logs:insert": { data: null, error: null },
+    });
+    const input = { ...validUpload, questions: [{ ...validUpload.questions[0], sourceId: repeated }] };
+    const result = await uploadQuiz(client, EDITOR, input);
+    expect(result.success).toBe(true);
+  });
+
   it("menolak soal yang sumbernya tidak aktif", async () => {
     const { client, calls } = setup("inactive");
     const result = await uploadQuiz(client, EDITOR, validUpload);

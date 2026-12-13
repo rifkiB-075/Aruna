@@ -8,11 +8,17 @@ function normalizeUuid(value: string): string {
   return value.trim().replace(/^\{|\}$/g, "").trim().toLowerCase();
 }
 
+/**
+ * Format saja (36 karakter hex berkala strip): keberadaan dan status aktif
+ * sumber diverifikasi service terhadap tabel sources sebelum insert, plus FK
+ * database. Validasi UUID ketat Zod menolak UUID pola berulang yang sah
+ * sebagai format (variant nibble), sehingga tidak dipakai di sini.
+ */
 const sourceIdSchema = z
   .string()
   .trim()
   .transform(normalizeUuid)
-  .pipe(z.string().uuid(SOURCE_ID_MESSAGE));
+  .pipe(z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, SOURCE_ID_MESSAGE));
 
 const questionFields = {
   question: z.string().trim().min(10, "Pertanyaan minimal 10 karakter").max(500),

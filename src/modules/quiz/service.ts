@@ -86,7 +86,8 @@ export async function createQuizWithQuestions(
   if (sourceIds.some((id) => !active.has(id))) {
     return {
       success: false,
-      error: "Satu atau lebih sumber resmi tidak aktif atau sudah lewat masa berlakunya. Pilih sumber aktif terbaru.",
+      error:
+        "Satu atau lebih sourceId tidak ditemukan sebagai sumber resmi aktif (tidak ada, belum aktif, atau sudah lewat masa berlaku). Periksa UUID sumbernya atau pilih sumber aktif terbaru.",
     };
   }
 

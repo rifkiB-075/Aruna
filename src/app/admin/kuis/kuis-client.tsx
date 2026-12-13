@@ -78,9 +78,10 @@ function normalizeSourceId(value: unknown): string {
 }
 
 /**
- * Siapkan JSON unggahan: terima alias snake_case, normalkan UUID, dan isi
- * sourceId dari pilihan form hanya untuk soal yang kosong/tidak valid
- * (mis. masih berisi contoh). Soal dengan UUID valid tidak diubah.
+ * Siapkan JSON unggahan: terima alias snake_case dan normalkan UUID.
+ * Bila editor memilih sumber pada form, pilihan itu dipakai untuk semua soal
+ * (menang atas isi berkas) agar berkas lama berisi UUID contoh tidak gagal.
+ * Tanpa pilihan, UUID valid dari berkas dipertahankan apa adanya.
  */
 function prepareUploadPayload(
   parsed: unknown,
@@ -93,12 +94,13 @@ function prepareUploadPayload(
   const selected = normalizeSourceId(selectedSourceId);
   const usableSelected = UUID_RE.test(selected) ? selected : '';
 
-  if (top.sourceId === undefined && top.source_id !== undefined) top.sourceId = top.source_id;
-  if (top.sourceId !== undefined) {
-    const normalized = normalizeSourceId(top.sourceId);
-    top.sourceId = UUID_RE.test(normalized) ? normalized : usableSelected || normalized;
-  } else if (usableSelected) {
+  if (usableSelected) {
     top.sourceId = usableSelected;
+  } else if (top.sourceId === undefined && top.source_id !== undefined) {
+    top.sourceId = top.source_id;
+  }
+  if (top.sourceId !== undefined) {
+    top.sourceId = normalizeSourceId(top.sourceId);
   }
 
   if (!Array.isArray(top.questions)) return { payload: top };
@@ -114,10 +116,10 @@ function prepareUploadPayload(
     if (q.answerKey === undefined && q.answer_key !== undefined) q.answerKey = q.answer_key;
     if (q.sourceId === undefined && q.source_id !== undefined) q.sourceId = q.source_id;
     const normalized = normalizeSourceId(q.sourceId);
-    if (UUID_RE.test(normalized)) {
-      q.sourceId = normalized;
-    } else if (usableSelected) {
+    if (usableSelected) {
       q.sourceId = usableSelected;
+    } else if (UUID_RE.test(normalized)) {
+      q.sourceId = normalized;
     } else if (typeof top.sourceId === 'string' && UUID_RE.test(top.sourceId)) {
       q.sourceId = top.sourceId;
     } else {
@@ -401,7 +403,8 @@ export default function KuisClient({ role, userId }: { role: string; userId: str
                   ))}
                 </select>
                 <p className="text-body-md text-on-surface-variant mt-space-xs">
-                  Dipakai otomatis untuk soal yang `sourceId`-nya kosong atau belum berupa UUID.
+                  Dipakai untuk semua soal pada berkas ini. Kosongkan bila tiap soal sudah berisi
+                  sourceId sendiri.
                 </p>
               </div>
               <div className="mt-space-md">
