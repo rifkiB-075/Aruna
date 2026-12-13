@@ -33,6 +33,7 @@ const adminItems: NavItem[] = [
   { href: '/admin', label: 'Dashboard', icon: BarChart3, roles: ['reviewer', 'super_admin'] },
   { href: '/admin/sources', label: 'Sumber', icon: FolderOpen, roles: ADMIN_ROLES },
   { href: '/admin/konten', label: 'Konten', icon: Newspaper, roles: ['editor', 'reviewer', 'super_admin'] },
+  { href: '/admin/kuis', label: 'Kuis', icon: ListChecks, roles: ['editor', 'reviewer', 'super_admin'] },
   { href: '/admin/tinjau', label: 'Tinjau', icon: CheckSquare, roles: ['reviewer', 'super_admin'] },
 ];
 

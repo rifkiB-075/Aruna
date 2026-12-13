@@ -104,8 +104,8 @@ describe('AuthButtonClient', () => {
     expect(screen.getByRole('menu')).toBeTruthy();
 
     const items = screen.getAllByRole('menuitem');
-    // Tinjau, Sumber, Konten, Keluar
-    expect(items.length).toBe(4);
+    // Tinjau, Sumber, Konten, Kuis, Keluar
+    expect(items.length).toBe(5);
     await user.keyboard('{ArrowDown}');
     const firstFocus = document.activeElement;
     expect(items).toContain(firstFocus);
