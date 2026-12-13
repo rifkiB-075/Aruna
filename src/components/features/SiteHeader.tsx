@@ -7,6 +7,7 @@ import { Menu } from 'lucide-react';
 import { AuthButton } from '@/components/features/AuthButton';
 import { BrandMark } from '@/components/features/BrandMark';
 import { LanguageToggle } from '@/components/features/LanguageToggle';
+import { ThemeToggle } from '@/components/features/ThemeToggle';
 import { NavDrawer } from '@/components/features/NavDrawer';
 import { headerNav } from '@/components/features/navigation';
 import { id } from '@/lib/i18n';
@@ -54,7 +55,10 @@ export function SiteHeader({ adminRole, userEmail = null, isLoggedIn = false }: 
           </nav>
 
           <div className="ml-auto hidden items-center gap-space-xs md:flex">
-            <LanguageToggle />
+            <ThemeToggle />
+            {/* Di md (768px) pemilih bahasa disembunyikan: baris header
+                sudah penuh dengan 5 tautan nav; tanpa ini lebar 768px overflow. */}
+            <LanguageToggle className="hidden lg:block" />
             <AuthButton isLoggedIn={isLoggedIn} email={userEmail} adminRole={adminRole} />
           </div>
 

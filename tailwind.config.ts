@@ -3,6 +3,8 @@ import type { Config } from 'tailwindcss';
 // Token mengikuti docs/02-DESIGN-SYSTEM.md + civic_bento_clarity (Stitch)
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
+  // Mode gelap berbasis class `dark` pada <html> (diatur ThemeToggle + script init di layout)
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {

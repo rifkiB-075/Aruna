@@ -86,7 +86,7 @@ export default async function KontenDetailPage({
   });
 
   return (
-    <div className="min-h-screen bg-page-bg">
+    <div className="bg-page-bg">
       <div className="mx-auto max-w-3xl px-gutter py-space-xl lg:px-space-xl">
         <Link
           href="/konten"

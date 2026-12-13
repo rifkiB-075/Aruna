@@ -46,18 +46,18 @@ interface ServiceType {
 }
 
 const statusConfig = {
-  draft: { label: 'Draf', class: 'bg-neutral-100 text-neutral-700', icon: FileText },
-  ready_for_review: { label: 'Siap Ditinjau', class: 'bg-blue-100 text-blue-700', icon: Clock },
-  active: { label: 'Aktif', class: 'bg-green-100 text-green-700', icon: CheckCircle },
-  inactive: { label: 'Nonaktif', class: 'bg-orange-100 text-orange-700', icon: XCircle },
-  rejected: { label: 'Ditolak', class: 'bg-red-100 text-red-700', icon: AlertCircle },
+  draft: { label: 'Draf', class: 'bg-surface-container text-on-surface-variant', icon: FileText },
+  ready_for_review: { label: 'Siap Ditinjau', class: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200', icon: Clock },
+  active: { label: 'Aktif', class: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-200', icon: CheckCircle },
+  inactive: { label: 'Nonaktif', class: 'bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200', icon: XCircle },
+  rejected: { label: 'Ditolak', class: 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-200', icon: AlertCircle },
 };
 
 const processingConfig = {
-  pending: { label: 'Menunggu', class: 'bg-neutral-100 text-neutral-700' },
-  processing: { label: 'Diproses', class: 'bg-blue-100 text-blue-700' },
-  ready: { label: 'Siap', class: 'bg-green-100 text-green-700' },
-  failed: { label: 'Gagal', class: 'bg-red-100 text-red-700' },
+  pending: { label: 'Menunggu', class: 'bg-surface-container text-on-surface-variant' },
+  processing: { label: 'Diproses', class: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200' },
+  ready: { label: 'Siap', class: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-200' },
+  failed: { label: 'Gagal', class: 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-200' },
 };
 
 const formatDate = (iso: string) =>

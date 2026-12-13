@@ -40,7 +40,7 @@ export default function ResetPasswordPage() {
     <div className="mx-auto max-w-md space-y-space-lg px-gutter-mobile py-space-xl sm:px-gutter">
       <div className="space-y-2 text-center">
         <h1 className="text-h1 font-bold">Buat Kata Sandi Baru</h1>
-        <p className="text-body-md text-neutral-700">
+        <p className="text-body-md text-on-surface-variant">
           Masukkan kata sandi baru untuk akun Anda (minimal 8 karakter).
         </p>
       </div>

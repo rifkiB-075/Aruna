@@ -136,7 +136,7 @@ export default function KuisPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-page-bg">
+      <div className="bg-page-bg">
         <div className="mx-auto max-w-2xl px-gutter py-space-xl lg:px-space-xl text-center" role="status">
           <Loader2 className="w-8 h-8 mx-auto animate-spin text-primary mb-space-md" aria-hidden />
           <p className="text-body-md text-on-surface-variant">Memuat kuis...</p>
@@ -147,7 +147,7 @@ export default function KuisPage() {
 
   if (loadError || questions.length === 0) {
     return (
-      <div className="min-h-screen bg-page-bg">
+      <div className="bg-page-bg">
         <div className="mx-auto max-w-2xl px-gutter py-space-xl lg:px-space-xl text-center">
           <Shield className="w-16 h-16 mx-auto text-on-surface-variant/50 mb-space-md" aria-hidden />
           <h1 className="text-h1 font-bold text-on-surface">Kuis belum tersedia</h1>
@@ -169,7 +169,7 @@ export default function KuisPage() {
     const pct = filteredQuestions.length > 0 ? (score / filteredQuestions.length) * 100 : 0;
     const passed = pct >= 70;
     return (
-      <div className="min-h-screen bg-page-bg">
+      <div className="bg-page-bg">
         <div className="mx-auto max-w-2xl px-gutter py-space-xl lg:px-space-xl">
           <ScopeNotice variant="info" title="Hasil Kuis Adminduk" className="mb-space-lg">
             Kuis ini bersifat edukasi &amp; tidak menyimpan identitas Anda. Hasil hanya ditampilkan di sesi ini.
@@ -212,7 +212,7 @@ export default function KuisPage() {
   }
 
   return (
-    <div className="min-h-screen bg-page-bg">
+    <div className="bg-page-bg">
       <div className="mx-auto max-w-2xl px-gutter py-space-xl lg:px-space-xl">
         <div className="flex items-center justify-between mb-space-lg">
           <div>

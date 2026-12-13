@@ -55,7 +55,7 @@ const kindLabel: Record<Kind, string> = {
 };
 
 const selectClass =
-  'h-11 w-full rounded-lg border border-neutral-border bg-white px-3 text-body-md text-on-surface';
+  'h-11 w-full rounded-lg border border-neutral-border bg-surface px-3 text-body-md text-on-surface';
 
 const emptyForm = {
   kind: 'artikel' as Kind,

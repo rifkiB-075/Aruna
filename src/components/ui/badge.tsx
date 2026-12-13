@@ -7,11 +7,11 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 export function Badge({ className, variant = "primary", ...props }: BadgeProps) {
   const variantClasses = {
-    primary: "bg-primary-100 text-primary-700",
-    secondary: "bg-neutral-100 text-neutral-700",
-    success: "bg-green-100 text-green-700",
-    warning: "bg-orange-100 text-orange-700",
-    error: "bg-red-100 text-red-700",
+    primary: "bg-primary-fixed text-on-primary-fixed-variant",
+    secondary: "bg-surface-container text-on-surface-variant",
+    success: "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-200",
+    warning: "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200",
+    error: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-200",
   };
 
   return (

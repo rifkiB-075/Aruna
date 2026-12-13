@@ -33,7 +33,7 @@ export function ChatDock() {
             <span className="font-semibold">Keamanan:</span> Jangan tulis NIK, nomor KK, alamat lengkap.
           </span>
         </div>
-        <form onSubmit={handleSubmit} className="relative flex bg-surface rounded-xl border border-outline focus-within:ring-2 focus-within:ring-primary p-space-sm">
+        <form onSubmit={handleSubmit} className="relative flex bg-surface rounded-2xl border border-outline focus-within:ring-2 focus-within:ring-primary p-space-sm">
           <label htmlFor="chat-dock-input" className="sr-only">Tanyakan layanan</label>
           <textarea
             id="chat-dock-input"
@@ -53,7 +53,7 @@ export function ChatDock() {
             type="submit"
             disabled={!input.trim() || !hasConsent}
             aria-label="Kirim pertanyaan"
-            className="ml-space-sm inline-flex min-h-touch min-w-touch items-center justify-center gap-space-xs self-end rounded-lg bg-primary px-space-md py-space-xs text-on-primary transition-colors hover:bg-primary/90 disabled:bg-surface-container-high disabled:text-on-surface-variant"
+            className="ml-space-sm inline-flex min-h-touch min-w-touch items-center justify-center gap-space-xs self-end rounded-xl bg-primary px-space-md py-space-xs text-on-primary transition-colors hover:bg-primary/90 disabled:bg-surface-container-high disabled:text-on-surface-variant"
           >
             <Send className="h-5 w-5" aria-hidden="true" />
             <span className="hidden sm:inline">Kirim</span>

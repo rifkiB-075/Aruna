@@ -115,7 +115,7 @@ export default function CekHoaksPage() {
   };
 
   return (
-    <div className="min-h-screen bg-page-bg">
+    <div className="bg-page-bg">
       <div className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
         {/* Header */}
         <div className="mb-space-xl">

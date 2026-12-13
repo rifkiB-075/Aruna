@@ -181,7 +181,7 @@ export default function CekKebutuhankuPage() {
   const chatQuestion = `Apa syarat dan alur ${selectedService?.label ?? 'layanan'} untuk ${selectedDocument?.label ?? 'kebutuhan saya'}?`;
 
   return (
-    <div className="min-h-screen bg-page-bg">
+    <div className="bg-page-bg">
       <div className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
         <header className="mb-space-xl">
           <h1 className="text-headline-display-mobile font-bold text-on-surface md:text-headline-display">Cek Kebutuhanku</h1>

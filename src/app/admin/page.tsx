@@ -26,9 +26,9 @@ const emptyAnalytics: AdminAnalytics = {
 };
 
 const statusConfig: Record<ReportStatus, { label: string; class: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>> }> = {
-  new: { label: 'Baru', class: 'bg-blue-100 text-blue-700', icon: AlertTriangle },
-  reviewing: { label: 'Sedang Ditinjau', class: 'bg-orange-100 text-orange-700', icon: Clock },
-  done: { label: 'Selesai', class: 'bg-green-100 text-green-700', icon: CheckCircle },
+  new: { label: 'Baru', class: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200', icon: AlertTriangle },
+  reviewing: { label: 'Sedang Ditinjau', class: 'bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200', icon: Clock },
+  done: { label: 'Selesai', class: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-200', icon: CheckCircle },
 };
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });

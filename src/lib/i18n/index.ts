@@ -26,6 +26,12 @@ export const id = {
     label: 'Bahasa tampilan',
     javaneseSoon: 'Bahasa Jawa akan segera tersedia',
   },
+  theme: {
+    enableDark: 'Aktifkan mode gelap',
+    enableLight: 'Aktifkan mode terang',
+    darkActive: 'Mode gelap aktif',
+    lightActive: 'Mode terang aktif',
+  },
   roles: {
     editor: 'Editor',
     reviewer: 'Penyetuju',
