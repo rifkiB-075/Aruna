@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
@@ -12,6 +12,22 @@ export default function LoginPage() {
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
+
+  // Kembali dari /auth/callback setelah login Google gagal
+  // (/login?auth_error=failed dari route callback).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("auth_error") === "failed") {
+      setError("Login gagal. Silakan coba lagi.");
+      params.delete("auth_error");
+      const query = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        query ? `${window.location.pathname}?${query}` : window.location.pathname
+      );
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,7 +113,7 @@ export default function LoginPage() {
       if (data.url) {
         window.location.href = data.url;
       } else {
-        setError("Tidak dapat memulai login Google");
+        setError(data.error || "Tidak dapat memulai login Google");
       }
     } catch {
       setError("Tidak dapat terhubung ke server");
@@ -112,7 +128,7 @@ export default function LoginPage() {
         <h1 className="text-h1 font-bold">
           {isSignup ? "Buat Akun" : "Masuk"}
         </h1>
-        <p className="text-body-md text-neutral-700">
+        <p className="text-body-md text-on-surface-variant">
           {isSignup
             ? "Daftar untuk kuota chat lebih banyak"
             : "Masuk ke akun Anda"}
@@ -207,17 +223,17 @@ export default function LoginPage() {
 
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-neutral-200"></div>
+          <div className="w-full border-t border-outline-variant"></div>
         </div>
         <div className="relative flex justify-center text-body-md">
-          <span className="bg-surface px-2 text-neutral-700">Atau</span>
+          <span className="bg-surface px-2 text-on-surface-variant">Atau</span>
         </div>
       </div>
 
       <button
         onClick={handleGoogleLogin}
         disabled={loading}
-        className="flex h-[44px] w-full items-center justify-center gap-2 rounded-md border border-neutral-200 bg-surface font-semibold hover:bg-neutral-50 disabled:opacity-50"
+        className="flex h-[44px] w-full items-center justify-center gap-2 rounded-md border border-outline-variant bg-surface font-semibold text-on-surface hover:bg-surface-container disabled:opacity-50"
       >
         <svg className="h-5 w-5" viewBox="0 0 24 24">
           <path
@@ -240,7 +256,7 @@ export default function LoginPage() {
         Lanjutkan dengan Google
       </button>
 
-      <p className="text-center text-body-md text-neutral-700">
+      <p className="text-center text-body-md text-on-surface-variant">
         {isSignup ? "Sudah punya akun?" : "Belum punya akun?"}{" "}
         <button
           onClick={() => setIsSignup(!isSignup)}
@@ -251,7 +267,7 @@ export default function LoginPage() {
         </button>
       </p>
 
-      <p className="text-center text-body-md text-neutral-700">
+      <p className="text-center text-body-md text-on-surface-variant">
         Dengan masuk, Anda menyetujui{" "}
         <a href="/privasi" className="text-primary hover:underline">
           Kebijakan Privasi
