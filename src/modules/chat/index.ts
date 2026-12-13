@@ -50,3 +50,18 @@ export async function handleChat(question: string, _simpleLanguage = false, _jav
 // Export modul chat baru
 export { processChat } from "./orchestrator";
 export type { ChatResponse, ChatStatus as ChatResponseStatus } from "./orchestrator";
+export {
+  buildSessionTitle,
+  createSession,
+  deleteAllSessions,
+  deleteSession,
+  getOwnedSession,
+  getSessionMessages,
+  getUserSessions,
+  saveMessages,
+} from "./history";
+export type {
+  AssistantMessageMetadata,
+  ChatMessage as StoredChatMessage,
+  ChatSession as ChatSessionRecord,
+} from "./history";
