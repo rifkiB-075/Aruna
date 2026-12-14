@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
@@ -10,7 +10,24 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
+
+  // Kembali dari /auth/callback setelah login Google gagal
+  // (/login?auth_error=failed dari route callback).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("auth_error") === "failed") {
+      setError("Login gagal. Silakan coba lagi.");
+      params.delete("auth_error");
+      const query = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        query ? `${window.location.pathname}?${query}` : window.location.pathname
+      );
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,9 +54,47 @@ export default function LoginPage() {
       if (isSignup) {
         setMessage(data.message || "Akun dibuat. Cek email untuk verifikasi.");
       } else {
-        router.push("/");
+        // Petugas admin langsung diarahkan ke panel sesuai perannya;
+        // warga ke beranda.
+        let target = "/";
+        try {
+          const roleRes = await fetch("/api/auth/role");
+          const roleData = await roleRes.json();
+          if (roleData.role === "editor") target = "/admin/sources";
+          else if (roleData.role === "reviewer" || roleData.role === "super_admin") target = "/admin";
+        } catch {
+          target = "/";
+        }
+        router.push(target);
         router.refresh();
       }
+    } catch {
+      setError("Tidak dapat terhubung ke server");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setError("");
+    setMessage("");
+    if (!email.trim()) {
+      setError("Isi alamat email Anda terlebih dahulu, lalu tekan Lupa kata sandi.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Alamat email tidak valid.");
+        return;
+      }
+      setMessage(data.message || "Jika email terdaftar, tautan reset telah dikirim.");
     } catch {
       setError("Tidak dapat terhubung ke server");
     } finally {
@@ -58,7 +113,7 @@ export default function LoginPage() {
       if (data.url) {
         window.location.href = data.url;
       } else {
-        setError("Tidak dapat memulai login Google");
+        setError(data.error || "Tidak dapat memulai login Google");
       }
     } catch {
       setError("Tidak dapat terhubung ke server");
@@ -73,21 +128,25 @@ export default function LoginPage() {
         <h1 className="text-h1 font-bold">
           {isSignup ? "Buat Akun" : "Masuk"}
         </h1>
-        <p className="text-body-md text-neutral-700">
+        <p className="text-body-md text-on-surface-variant">
           {isSignup
-            ? "Daftar untuk kuota chat lebih banyak dan riwayat lintas perangkat"
+            ? "Daftar untuk kuota chat lebih banyak"
             : "Masuk ke akun Anda"}
         </p>
       </div>
 
       {error && (
-        <div className="rounded-md border border-danger bg-error-container p-3 text-body-md text-on-error-container">
+        <div
+          role="alert"
+          id="login-error"
+          className="rounded-md border border-danger bg-error-container p-3 text-body-md text-on-error-container"
+        >
           {error}
         </div>
       )}
 
       {message && (
-        <div className="rounded-md border border-success bg-surface-container p-3 text-body-md text-success">
+        <div role="status" className="rounded-md border border-success bg-surface-container p-3 text-body-md text-success">
           {message}
         </div>
       )}
@@ -100,9 +159,12 @@ export default function LoginPage() {
           <input
             id="email"
             type="email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
+            aria-invalid={!!error}
+            aria-describedby={error ? "login-error" : undefined}
             className="mt-1 min-h-touch w-full rounded-md border border-neutral-border px-space-md py-space-sm text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
             disabled={loading}
           />
@@ -112,16 +174,42 @@ export default function LoginPage() {
           <label htmlFor="password" className="block text-body-md font-medium">
             Password {isSignup && "(minimal 8 karakter)"}
           </label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-            className="mt-1 min-h-touch w-full rounded-md border border-neutral-border px-space-md py-space-sm text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
-            disabled={loading}
-          />
+          <div className="mt-1 flex gap-space-sm">
+            <input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete={isSignup ? "new-password" : "current-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={8}
+              aria-invalid={!!error}
+              aria-describedby={error ? "login-error" : undefined}
+              className="min-h-touch w-full rounded-md border border-neutral-border px-space-md py-space-sm text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
+              disabled={loading}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-pressed={showPassword}
+              aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+              className="inline-flex min-h-touch shrink-0 items-center rounded-md border border-neutral-border px-space-md text-body-md font-medium focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
+            >
+              {showPassword ? "Sembunyikan" : "Tampilkan"}
+            </button>
+          </div>
+          {!isSignup && (
+            <p className="mt-space-xs text-right">
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                disabled={loading}
+                className="inline-flex min-h-touch items-center font-semibold text-primary hover:underline disabled:opacity-50"
+              >
+                Lupa kata sandi?
+              </button>
+            </p>
+          )}
         </div>
 
         <button
@@ -135,17 +223,17 @@ export default function LoginPage() {
 
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-neutral-200"></div>
+          <div className="w-full border-t border-outline-variant"></div>
         </div>
         <div className="relative flex justify-center text-body-md">
-          <span className="bg-surface px-2 text-neutral-700">Atau</span>
+          <span className="bg-surface px-2 text-on-surface-variant">Atau</span>
         </div>
       </div>
 
       <button
         onClick={handleGoogleLogin}
         disabled={loading}
-        className="flex h-[44px] w-full items-center justify-center gap-2 rounded-md border border-neutral-200 bg-surface font-semibold hover:bg-neutral-50 disabled:opacity-50"
+        className="flex h-[44px] w-full items-center justify-center gap-2 rounded-md border border-outline-variant bg-surface font-semibold text-on-surface hover:bg-surface-container disabled:opacity-50"
       >
         <svg className="h-5 w-5" viewBox="0 0 24 24">
           <path
@@ -168,7 +256,7 @@ export default function LoginPage() {
         Lanjutkan dengan Google
       </button>
 
-      <p className="text-center text-body-md text-neutral-700">
+      <p className="text-center text-body-md text-on-surface-variant">
         {isSignup ? "Sudah punya akun?" : "Belum punya akun?"}{" "}
         <button
           onClick={() => setIsSignup(!isSignup)}
@@ -179,7 +267,7 @@ export default function LoginPage() {
         </button>
       </p>
 
-      <p className="text-center text-body-md text-neutral-700">
+      <p className="text-center text-body-md text-on-surface-variant">
         Dengan masuk, Anda menyetujui{" "}
         <a href="/privasi" className="text-primary hover:underline">
           Kebijakan Privasi

@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- wilayah scroll tabel harus dapat difokus pengguna keyboard agar konten yang digeser dapat dijangkau tanpa mouse */
 
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Send, CheckCircle, XCircle, Pencil, Eye, Loader2, FileText } from 'lucide-react';
@@ -54,7 +55,7 @@ const kindLabel: Record<Kind, string> = {
 };
 
 const selectClass =
-  'h-11 w-full rounded-lg border border-neutral-border bg-white px-3 text-body-md text-on-surface';
+  'h-11 w-full rounded-lg border border-neutral-border bg-surface px-3 text-body-md text-on-surface';
 
 const emptyForm = {
   kind: 'artikel' as Kind,
@@ -256,7 +257,15 @@ export default function KontenClient({ role, userId }: { role: string; userId: s
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Tabel konten. Geser horizontal untuk melihat kolom aksi."
+            >
+              <p className="px-space-md pt-space-sm text-label-md text-on-surface-variant sm:hidden">
+                Geser tabel ke samping untuk melihat tombol aksi.
+              </p>
               <table className="w-full min-w-[40rem]">
                 <thead>
                   <tr className="bg-surface-container border-b border-neutral-border">

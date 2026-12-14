@@ -54,6 +54,9 @@ export interface ChatDiagnosticLog {
   validation: ValidationLog;
   finalStatus:
     | "answered"
+    | "clarify"
+    | "sapaan"
+    | "di_luar_cakupan"
     | "fallback_skor_rendah"
     | "fallback_validasi"
     | "fallback_injeksi"

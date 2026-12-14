@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Plus, ShieldCheck, X } from 'lucide-react';
 import { AuthButton } from '@/components/features/AuthButton';
 import { LanguageToggle } from '@/components/features/LanguageToggle';
+import { ThemeToggle } from '@/components/features/ThemeToggle';
 import { headerNav } from '@/components/features/navigation';
 import { id } from '@/lib/i18n';
 import type { AdminRole } from '@/types';
@@ -143,6 +144,7 @@ export function NavDrawer({ isOpen, onClose, isLoggedIn, email, adminRole }: Nav
         </nav>
 
         <div className="flex items-center gap-space-sm border-t border-outline-variant px-space-md py-space-md">
+          <ThemeToggle />
           <LanguageToggle />
           <div className="min-w-0 flex-1">
             <AuthButton isLoggedIn={isLoggedIn} email={email} adminRole={adminRole} />

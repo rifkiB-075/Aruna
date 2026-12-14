@@ -136,6 +136,26 @@ export async function approveSource(
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = await createClient();
 
+  // Guard server-side: sumber tanpa chunk nyata (ekstraksi gagal/placeholder)
+  // tidak boleh diaktifkan, walau tombolnya ditekan dari UI mana pun.
+  const { data: chunks, error: chunkError } = await supabase
+    .from("source_chunks")
+    .select("content")
+    .eq("source_id", sourceId)
+    .limit(5);
+  if (chunkError) {
+    return { success: false, error: "Tidak dapat memeriksa isi dokumen sebelum persetujuan." };
+  }
+  const hasPlaceholder = (chunks ?? []).some((c: { content: string }) =>
+    c.content.includes("[PDF extraction placeholder"),
+  );
+  if (!chunks || chunks.length === 0 || hasPlaceholder) {
+    return {
+      success: false,
+      error: "Ekstraksi dokumen belum berhasil (tidak ada teks nyata). Unggah ulang dokumen agar dapat ditinjau.",
+    };
+  }
+
   const { error } = await supabase.rpc("approve_source", { p_source_id: sourceId });
 
   if (error) {

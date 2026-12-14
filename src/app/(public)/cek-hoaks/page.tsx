@@ -12,7 +12,7 @@ const hoaksData = [
     kategori: 'KTP-el',
     judul: 'KTP-el bisa dibuat via WhatsApp tanpa datang ke kantor',
     status: 'HOAKS',
-    penjelasan: 'Pembuatan KTP-el wajib datang ke kantor Disdukcapil untuk verifikasi biometrik (sidik jari & foto wajah). Tidak ada layanan via WhatsApp.',
+    penjelasan: 'Waspadai penawaran pembuatan KTP-el lewat WhatsApp perorangan. Perekaman biometrik mengikuti ketentuan resmi — konfirmasi kanal resminya terlebih dahulu sebelum datang atau mengirim data apa pun.',
     sumber: 'Peraturan Menteri Dalam Negeri No. 72 Tahun 2022',
     tags: ['KTP-el', 'Biometrik', 'Wajib Datang'],
   },
@@ -39,7 +39,7 @@ const hoaksData = [
     kategori: 'Biaya',
     judul: 'Semua layanan Disdukcapil berbayar mahal',
     status: 'HOAKS',
-    penjelasan: 'KTP-el, KK, Akta, dan layanan kependudukan lain GRATIS biaya pemerintah. Hanya layanan tertentu (cetak ulang KTP hilang/rusak) yang dikenai biaya retribusi daerah.',
+    penjelasan: 'Biaya resmi mengikuti peraturan yang berlaku. Untuk layanan tertentu dapat dikenai retribusi daerah sesuai peraturan yang dirujuk. Jangan membayar pungutan tanpa dasar resmi — periksa ketentuan resminya terlebih dahulu.',
     sumber: 'Peraturan Daerah Kota Semarang No. 5 Tahun 2021',
     tags: ['Gratis', 'Retribusi', 'Biaya Resmi'],
   },
@@ -99,7 +99,7 @@ export default function CekHoaksPage() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'HOAKS': return 'bg-danger/10 border-danger/30 text-danger';
-      case 'BERSYARAT': return 'bg-warning/10 border-warning/30 text-warning';
+      case 'BERSYARAT': return 'bg-warning/10 border-warning/30 text-on-surface';
       case 'BENAR': return 'bg-success/10 border-success/30 text-success';
       default: return 'bg-neutral-border text-on-surface-variant';
     }
@@ -115,7 +115,7 @@ export default function CekHoaksPage() {
   };
 
   return (
-    <div className="min-h-screen bg-page-bg">
+    <div className="bg-page-bg">
       <div className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
         {/* Header */}
         <div className="mb-space-xl">
@@ -127,7 +127,11 @@ export default function CekHoaksPage() {
 
         {/* Scope Notice */}
         <ScopeNotice variant="disclaimer" title="Catatan">
-          Berikut daftar kabar burung (hoaks) yang sudah terkonfirmasi. Untuk memverifikasi klaim baru, tanyakan ke Asisten Aruna.
+          Berikut isu yang beredar beserta penjelasan menurut rujukan yang disebutkan pada tiap item.
+          Ketentuan dapat berubah — konfirmasi ke kanal resmi sebelum bertindak. Untuk memeriksa klaim
+          baru, gunakan{' '}
+          <a href="/hoaks" className="font-semibold text-primary underline">Verifikasi Klaim</a>{' '}
+          atau tanyakan ke Asisten Aruna.
         </ScopeNotice>
 
         {/* PII Warning */}
@@ -165,7 +169,8 @@ export default function CekHoaksPage() {
         </div>
 
         {/* Results */}
-        <div className="space-y-space-md" role="feed" aria-label="Daftar hoaks">
+        <h2 className="sr-only">Daftar isu</h2>
+        <div className="space-y-space-md" aria-label="Daftar hoaks">
           {filteredHoaks.length === 0 ? (
             <div className="text-center py-space-3xl bg-surface rounded-2xl border border-neutral-border">
               <Shield className="w-16 h-16 mx-auto text-on-surface-variant/50 mb-space-md" aria-hidden />
@@ -187,7 +192,7 @@ export default function CekHoaksPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-space-sm mb-space-xs">
-                        <span className="px-space-sm py-space-xs rounded-full bg-primary-fixed/50 text-primary-fixed-dim text-label-md font-medium">
+                        <span className="px-space-sm py-space-xs rounded-full bg-primary-fixed/50 text-primary text-label-md font-medium">
                           {item.kategori}
                         </span>
                         <span className={`px-space-sm py-space-xs rounded-full text-label-md font-medium ${getStatusColor(item.status)}`}>
@@ -201,6 +206,7 @@ export default function CekHoaksPage() {
                       className="flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
                       aria-expanded={expandedId === item.id}
                       aria-controls={`hoaks-detail-${item.id}`}
+                      aria-label={`${expandedId === item.id ? 'Tutup' : 'Buka'} detail: ${item.judul}`}
                     >
                       <ChevronRight className={`w-5 h-5 transition-transform ${expandedId === item.id ? 'rotate-90' : ''}`} aria-hidden />
                     </button>
@@ -231,7 +237,7 @@ export default function CekHoaksPage() {
                     </div>
                     <div className="flex flex-wrap gap-space-sm">
                       {item.tags.map((tag) => (
-                        <span key={tag} className="px-space-sm py-space-xs rounded-full bg-primary-fixed/30 text-primary-fixed-dim text-label-md">
+                        <span key={tag} className="px-space-sm py-space-xs rounded-full bg-primary-fixed/30 text-primary text-label-md">
                           {tag}
                         </span>
                       ))}
@@ -250,7 +256,15 @@ export default function CekHoaksPage() {
             Ketika tidak yakin dengan informasi yang beredar, tanyakan langsung ke asisten kami.
             Data Anda aman & tidak disimpan.
           </p>
-          <NewChatButton className="mt-space-lg" />
+          <div className="mt-space-lg flex flex-wrap items-center justify-center gap-space-md">
+            <NewChatButton />
+            <a
+              href="/hoaks"
+              className="inline-flex min-h-touch items-center rounded-xl border border-primary bg-surface px-space-md py-space-sm font-semibold text-primary no-underline hover:bg-surface-container focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
+            >
+              Verifikasi Klaim Baru
+            </a>
+          </div>
         </div>
       </div>
     </div>

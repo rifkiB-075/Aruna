@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
@@ -38,6 +39,27 @@ function toEmbedUrl(raw: string | null): string | null {
 
 const kindLabel = { artikel: 'Artikel', infografik: 'Infografik', video: 'Video' } as const;
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  if (!UUID.test(id)) return { title: 'Konten tidak ditemukan' };
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('contents')
+    .select('title, body')
+    .eq('id', id)
+    .eq('status', 'published')
+    .maybeSingle();
+  if (!data) return { title: 'Konten tidak ditemukan' };
+  const bodyText = (data.body ?? '').replace(/\s+/g, ' ').trim();
+  const description =
+    bodyText && bodyText !== data.title ? bodyText.slice(0, 160) : `Konten edukasi layanan kependudukan: ${data.title}`;
+  return { title: data.title, description };
+}
+
 export default async function KontenDetailPage({
   params,
 }: {
@@ -64,7 +86,7 @@ export default async function KontenDetailPage({
   });
 
   return (
-    <div className="min-h-screen bg-page-bg">
+    <div className="bg-page-bg">
       <div className="mx-auto max-w-3xl px-gutter py-space-xl lg:px-space-xl">
         <Link
           href="/konten"
@@ -108,9 +130,11 @@ export default async function KontenDetailPage({
             </div>
           )}
 
-          <div className="mt-space-lg whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-body-lg text-on-surface">
-            {data.body}
-          </div>
+          {data.body.trim() !== data.title.trim() && (
+            <div className="mt-space-lg whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-body-lg text-on-surface">
+              {data.body}
+            </div>
+          )}
         </article>
       </div>
     </div>

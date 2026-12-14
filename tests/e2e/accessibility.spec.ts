@@ -47,7 +47,9 @@ test.describe('Aksesibilitas dan responsivitas', () => {
 
       await page.goto('/chat');
       await page.waitForSelector('#konten');
-      await expect(page.getByRole('heading', { name: /Asisten AI Layanan Kependudukan/ })).toBeVisible();
+      // Banner judul dihilangkan (T-077); heading hanya untuk pembaca layar.
+      await expect(page.getByRole('heading', { name: /Asisten AI Layanan Kependudukan/ })).toBeAttached();
+      await expect(page.getByRole('region', { name: /Riwayat percakapan/ })).toBeVisible();
       await expectNoHorizontalOverflow(page);
       await expectAxeClean(page);
     });

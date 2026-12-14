@@ -161,7 +161,10 @@ site_url = "http://127.0.0.1:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000"]
+additional_redirect_urls = [
+  "http://127.0.0.1:3000/auth/callback",
+  "http://localhost:3000/auth/callback",
+]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -335,6 +338,19 @@ url = ""
 skip_nonce_check = false
 # If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
 email_optional = false
+
+# Login Google untuk akun warga (ADR 0002/0005; hanya warga, admin tetap
+# dipisahkan lewat tabel profiles). Lokal: isi GOOGLE_CLIENT_ID dan
+# SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET di env shell yang menjalankan
+# `supabase start`, lalu ubah enabled menjadi true. Cloud: atur Client
+# ID/Secret di Dashboard > Authentication > Providers > Google dan
+# daftarkan redirect URI https://<project-ref>.supabase.co/auth/v1/callback
+# di Google Cloud Console (lihat docs/10-DEPLOYMENT-CHECKLIST.md bagian 4).
+# Jangan commit secret asli.
+[auth.external.google]
+enabled = false
+client_id = "env(GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
 
 # Allow Solana wallet holders to sign in to your project via the Sign in with Solana (SIWS, EIP-4361) standard.
 # You can configure "web3" rate limit in the [auth.rate_limit] section and set up [auth.captcha] if self-hosting.

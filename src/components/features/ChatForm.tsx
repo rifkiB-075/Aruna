@@ -7,7 +7,7 @@ import { FallbackNotice } from "./FallbackNotice";
 import { useConsent } from "./ConsentBanner";
 
 interface ChatResponse {
-  status: "answered" | "fallback" | "out_of_scope";
+  status: "answered" | "fallback" | "out_of_scope" | "clarify";
   message: string;
   channel: string;
   piiWarning: boolean;

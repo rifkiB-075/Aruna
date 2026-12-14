@@ -35,15 +35,15 @@ describe('AuthButtonClient', () => {
     render(<AuthButtonClient user={null} />);
 
     expect(screen.getByRole('link', { name: 'Masuk' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Menu akun' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Menu akun/ })).toBeNull();
   });
 
   it('editor: nama pendek di tombol, email penuh dan grup Editor di dropdown', async () => {
     const user = userEvent.setup();
     renderAccount('editor', 'editor@aruna.local');
 
-    expect(screen.getByRole('button', { name: 'Menu akun' }).textContent).toContain('editor');
-    await user.click(screen.getByRole('button', { name: 'Menu akun' }));
+    expect(screen.getByRole('button', { name: /Menu akun/ }).textContent).toContain('editor');
+    await user.click(screen.getByRole('button', { name: /Menu akun/ }));
 
     expect(screen.getByText('editor@aruna.local')).toBeTruthy();
     expect(screen.getByText('Editor')).toBeTruthy();
@@ -58,30 +58,31 @@ describe('AuthButtonClient', () => {
   it('reviewer: label Penyetuju, menu Tinjau dan Sumber', async () => {
     const user = userEvent.setup();
     renderAccount('reviewer', 'reviewer@aruna.local');
-    await user.click(screen.getByRole('button', { name: 'Menu akun' }));
+    await user.click(screen.getByRole('button', { name: /Menu akun/ }));
 
     expect(screen.getByText('Penyetuju')).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: 'Tinjau' })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: 'Sumber' })).toBeTruthy();
-    expect(screen.queryByRole('menuitem', { name: 'Konten' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Konten' })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: 'Dashboard' })).toBeNull();
   });
 
-  it('super_admin: label Admin sistem dan hanya menu Dashboard', async () => {
+  it('super_admin: label Admin sistem dan semua menu admin', async () => {
     const user = userEvent.setup();
     renderAccount('super_admin', 'admin@aruna.local');
-    await user.click(screen.getByRole('button', { name: 'Menu akun' }));
+    await user.click(screen.getByRole('button', { name: /Menu akun/ }));
 
     expect(screen.getByText('Admin sistem')).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: 'Dashboard' })).toBeTruthy();
-    expect(screen.queryByRole('menuitem', { name: 'Sumber' })).toBeNull();
-    expect(screen.queryByRole('menuitem', { name: 'Tinjau' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Sumber' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Konten' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Tinjau' })).toBeTruthy();
   });
 
   it('tanpa peran: grup admin tidak ada di DOM sama sekali', async () => {
     const user = userEvent.setup();
     renderAccount(null, 'warga@aruna.local');
-    await user.click(screen.getByRole('button', { name: 'Menu akun' }));
+    await user.click(screen.getByRole('button', { name: /Menu akun/ }));
 
     expect(screen.getByText('warga@aruna.local')).toBeTruthy();
     expect(screen.queryByText('Halaman admin')).toBeNull();
@@ -92,7 +93,7 @@ describe('AuthButtonClient', () => {
   it('keyboard: Enter/Spasi membuka, panah berpindah, Esc menutup dan fokus kembali', async () => {
     const user = userEvent.setup();
     renderAccount('reviewer');
-    const trigger = screen.getByRole('button', { name: 'Menu akun' });
+    const trigger = screen.getByRole('button', { name: /Menu akun/ });
 
     expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
@@ -103,7 +104,8 @@ describe('AuthButtonClient', () => {
     expect(screen.getByRole('menu')).toBeTruthy();
 
     const items = screen.getAllByRole('menuitem');
-    expect(items.length).toBe(3);
+    // Tinjau, Sumber, Konten, Kuis, Keluar
+    expect(items.length).toBe(5);
     await user.keyboard('{ArrowDown}');
     const firstFocus = document.activeElement;
     expect(items).toContain(firstFocus);

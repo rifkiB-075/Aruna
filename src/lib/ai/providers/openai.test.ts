@@ -214,3 +214,121 @@ describe("OpenAILLMAdapter dengan OpenRouter", () => {
     await expect(adapter.generate(INPUT)).rejects.toThrow(/temporarily rate-limited upstream/);
   });
 });
+
+describe("OpenAILLMAdapter dengan banyak API key", () => {
+  const okResponse = () =>
+    new Response(
+      JSON.stringify({
+        model: "google/gemma-4-26b-a4b-it:free",
+        choices: [{ message: { content: "Jawaban [1]" }, finish_reason: "stop" }],
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+
+  it("merotasi key secara round-robin antar-permintaan", async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) => okResponse()
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const adapter = new OpenAILLMAdapter({
+      apiKeys: ["key-1", "key-2", "key-3"],
+      model: "google/gemma-4-26b-a4b-it:free",
+      baseURL: "https://openrouter.ai/api/v1",
+    });
+
+    await adapter.generate(INPUT);
+    await adapter.generate(INPUT);
+    await adapter.generate(INPUT);
+    await adapter.generate(INPUT);
+
+    const auths = fetchMock.mock.calls.map(
+      ([, init]) => (init?.headers as Record<string, string>)?.Authorization
+    );
+    expect(auths).toEqual(["Bearer key-1", "Bearer key-2", "Bearer key-3", "Bearer key-1"]);
+    expect(adapter.apiKeyCount).toBe(3);
+  });
+
+  it("mencoba key berikutnya saat key pertama kena 429", async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = init?.headers as Record<string, string>;
+      if (headers.Authorization === "Bearer key-1") {
+        return new Response(JSON.stringify({ error: { message: "quota habis" } }), {
+          status: 429,
+        });
+      }
+      return okResponse();
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const adapter = new OpenAILLMAdapter({
+      apiKeys: ["key-1", "key-2"],
+      model: "google/gemma-4-26b-a4b-it:free",
+      baseURL: "https://openrouter.ai/api/v1",
+    });
+
+    const output = await adapter.generate(INPUT);
+    expect(output.text).toBe("Jawaban [1]");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("gagal dengan pesan jelas setelah semua key kena 429", async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ error: { message: "quota habis" } }), { status: 429 })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const adapter = new OpenAILLMAdapter({
+      apiKeys: ["key-1", "key-2"],
+      model: "google/gemma-4-26b-a4b-it:free",
+      baseURL: "https://openrouter.ai/api/v1",
+    });
+
+    await expect(adapter.generate(INPUT)).rejects.toThrow(/semua 2 API key sudah dicoba/);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("tidak merotasi key untuk error 400", async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ error: { message: "bad request" } }), { status: 400 })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const adapter = new OpenAILLMAdapter({
+      apiKeys: ["key-1", "key-2"],
+      model: "google/gemma-4-26b-a4b-it:free",
+      baseURL: "https://openrouter.ai/api/v1",
+    });
+
+    await expect(adapter.generate(INPUT)).rejects.toThrow(/bad request/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("menggabungkan apiKey tunggal di akhir pool dan membuang duplikat", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => okResponse())
+    );
+
+    const adapter = new OpenAILLMAdapter({
+      apiKeys: ["key-1", "key-1", " key-2 "],
+      apiKey: "key-3",
+      model: "google/gemma-4-26b-a4b-it:free",
+      baseURL: "https://openrouter.ai/api/v1",
+    });
+
+    expect(adapter.apiKeyCount).toBe(3);
+  });
+
+  it("menolak konstruksi tanpa API key sama sekali", () => {
+    expect(
+      () =>
+        new OpenAILLMAdapter({
+          model: "google/gemma-4-26b-a4b-it:free",
+          baseURL: "https://openrouter.ai/api/v1",
+        })
+    ).toThrow(/minimal satu API key/);
+  });
+});

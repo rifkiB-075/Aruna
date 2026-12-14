@@ -4,17 +4,35 @@ import type { NextRequest } from "next/server";
 
 /**
  * Auth callback route untuk OAuth (Google) dan email confirmation.
- * Redirect ke homepage setelah berhasil.
+ * Parameter `next` hanya diterima bila berupa path internal (diawali
+ * satu `/`, bukan `//`) untuk mencegah open redirect.
  */
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
+  const next = requestUrl.searchParams.get("next");
+  const providerError = requestUrl.searchParams.get("error");
+
+  // Gagal di provider (mis. pengguna membatalkan) atau gagal tukar kode:
+  // kembali ke /login dengan pesan generik. Detail error provider tidak
+  // diteruskan ke klien (bisa memuat info internal).
+  const loginFailed = () =>
+    NextResponse.redirect(
+      new URL("/login?auth_error=failed", requestUrl.origin)
+    );
+
+  if (providerError) {
+    return loginFailed();
+  }
 
   if (code) {
     const supabase = await createClient();
-    await supabase.auth.exchangeCodeForSession(code);
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) {
+      return loginFailed();
+    }
   }
 
-  // Redirect ke homepage atau halaman asal (dari state)
-  return NextResponse.redirect(new URL("/", requestUrl.origin));
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  return NextResponse.redirect(new URL(safeNext, requestUrl.origin));
 }

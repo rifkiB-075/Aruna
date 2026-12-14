@@ -9,7 +9,7 @@ type VerificationResult = 'sesuai' | 'bertentangan' | 'tidak_pasti';
 interface VerificationResponse {
   result: VerificationResult;
   explanation: string;
-  sources: string[];
+  sources: Array<{ title: string; effectiveDate?: string; url?: string }>;
   tips: string[];
 }
 
@@ -102,9 +102,19 @@ export default function CekHoaks() {
               </Button>
 
               {error && (
-                <div className="flex items-center gap-space-sm text-danger bg-error-container p-space-md rounded-xl">
-                  <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                  <p className="text-body-md">{error}</p>
+                <div role="alert" className="rounded-xl bg-error-container p-space-md text-danger">
+                  <div className="flex items-center gap-space-sm">
+                    <AlertCircle className="w-5 h-5 flex-shrink-0" aria-hidden />
+                    <p className="text-body-md">{error}</p>
+                  </div>
+                  <p className="mt-space-sm text-body-md text-on-surface">
+                    Teks klaim Anda tetap tersimpan di kotak atas. Coba lagi, atau baca{' '}
+                    <a href="/cek-hoaks" className="font-semibold text-primary underline">daftar hoaks yang sudah dibahas</a>{' '}
+                    dan panduan layanan resmi.
+                  </p>
+                  <Button type="button" variant="secondary" onClick={handleVerify} disabled={loading} className="mt-space-sm min-h-touch">
+                    {loading ? 'Memverifikasi...' : 'Coba lagi'}
+                  </Button>
                 </div>
               )}
             </div>
@@ -115,9 +125,9 @@ export default function CekHoaks() {
               <div className="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-primary mb-space-sm">
                 <Shield className="w-6 h-6" />
               </div>
-              <h3 className="text-h3 text-on-surface mb-space-xs font-semibold">
+              <h2 className="text-h3 text-on-surface mb-space-xs font-semibold">
                 Kenapa Cek Hoaks Penting?
-              </h3>
+              </h2>
               <p className="text-body-md text-neutral-secondary mb-space-sm">
                 Banyak beredar pesan menyesatkan tentang pungutan biaya, syarat berbelit, atau isu blangko kosong.
               </p>
@@ -162,9 +172,20 @@ export default function CekHoaks() {
                 <h3 className="text-h3 font-semibold text-on-surface mb-space-sm">Sumber Referensi</h3>
                 <ul className="space-y-space-xs">
                   {result.sources.map((src, i) => (
-                    <li key={i} className="flex gap-space-sm text-body-md text-neutral-secondary">
-                      <span className="text-primary flex-shrink-0">•</span>
-                      <span className="min-w-0 break-words [overflow-wrap:anywhere]">{src}</span>
+                    <li key={`${src.title}-${i}`} className="flex gap-space-sm text-body-md text-neutral-secondary">
+                      <span className="text-primary flex-shrink-0" aria-hidden="true">•</span>
+                      <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                        {src.url ? (
+                          <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                            {src.title}
+                          </a>
+                        ) : (
+                          src.title
+                        )}
+                        {src.effectiveDate && (
+                          <span className="block text-label-md">Berlaku sejak {src.effectiveDate}</span>
+                        )}
+                      </span>
                     </li>
                   ))}
                 </ul>

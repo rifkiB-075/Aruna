@@ -10,6 +10,28 @@ interface SelectContextValue {
   setOpen: (open: boolean) => void;
   listId: string;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
+  labels: Map<string, string>;
+}
+
+function collectItemLabels(node: React.ReactNode, labels: Map<string, string>) {
+  React.Children.forEach(node, (child) => {
+    if (!React.isValidElement(child)) return;
+    const props = child.props as { value?: unknown; children?: React.ReactNode };
+    if (typeof props.value === "string") {
+      const label = textFromChildren(props.children).trim();
+      if (label) labels.set(props.value, label);
+    }
+    collectItemLabels(props.children, labels);
+  });
+}
+
+function textFromChildren(node: React.ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textFromChildren).join("");
+  if (React.isValidElement(node)) {
+    return textFromChildren((node.props as { children?: React.ReactNode }).children);
+  }
+  return "";
 }
 
 const SelectContext = React.createContext<SelectContextValue | undefined>(undefined);
@@ -24,9 +46,16 @@ export function Select({ value, onValueChange, children }: SelectProps) {
   const [open, setOpen] = React.useState(false);
   const listId = React.useId();
   const triggerRef = React.useRef<HTMLButtonElement>(null);
+  // Label opsi diambil dari children SelectItem (bukan value mentah seperti "all"),
+  // termasuk saat dropdown tertutup.
+  const labels = React.useMemo(() => {
+    const map = new Map<string, string>();
+    collectItemLabels(children, map);
+    return map;
+  }, [children]);
 
   return (
-    <SelectContext.Provider value={{ value, onValueChange, open, setOpen, listId, triggerRef }}>
+    <SelectContext.Provider value={{ value, onValueChange, open, setOpen, listId, triggerRef, labels }}>
       <div className="relative">{children}</div>
     </SelectContext.Provider>
   );
@@ -72,12 +101,14 @@ export function SelectValue({ className, placeholder, ...props }: SelectValuePro
   const context = React.useContext(SelectContext);
   if (!context) throw new Error("SelectValue must be used within Select");
 
+  const label = context.value ? (context.labels.get(context.value) ?? context.value) : placeholder;
+
   return (
     <span
       className={cn("min-w-0 truncate text-body-md", context.value ? "text-on-surface" : "text-on-surface-variant", className)}
       {...props}
     >
-      {context.value || placeholder}
+      {label}
     </span>
   );
 }

@@ -20,7 +20,8 @@ test("kartu topik beranda membuka chat dengan pertanyaan kartu", async ({ page }
   await page.goto("/");
   await page.getByRole("link", { name: /Syarat KTP-el kalau hilang atau rusak/ }).click();
 
-  await expect(page.getByRole("heading", { name: "Asisten AI Layanan Kependudukan" })).toBeVisible();
+  // Judul banner dihilangkan (T-077); heading hanya untuk pembaca layar.
+  await expect(page.getByRole("heading", { name: "Asisten AI Layanan Kependudukan" })).toBeAttached();
   await expect(page.getByText("Apa saja syarat KTP-el yang hilang di Semarang?")).toBeVisible();
 });
 

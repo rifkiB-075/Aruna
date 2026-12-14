@@ -25,9 +25,9 @@ const kindLabel: Record<Kind, string> = {
 };
 
 const kindColor: Record<Kind, string> = {
-  artikel: 'bg-green-100 text-green-700',
-  infografik: 'bg-blue-100 text-blue-700',
-  video: 'bg-orange-100 text-orange-800',
+  artikel: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-200',
+  infografik: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200',
+  video: 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200',
 };
 
 const kindFilters: Array<'Semua' | Kind> = ['Semua', 'artikel', 'infografik', 'video'];
@@ -76,7 +76,7 @@ export default function KontenPage() {
     });
 
   return (
-    <div className="min-h-screen bg-page-bg">
+    <div className="bg-page-bg">
       <div className="mx-auto max-w-5xl px-gutter py-space-xl lg:px-space-xl">
         <div className="mb-space-xl">
           <h1 className="text-headline-display font-bold text-on-surface">Pusat Konten</h1>

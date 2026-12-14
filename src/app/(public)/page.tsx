@@ -9,8 +9,10 @@ import {
   Headset,
   MapPin,
 } from 'lucide-react';
+import { getOfficialChannel } from '@/lib/config/channel';
 
 export default function HomePage() {
+  const channel = getOfficialChannel();
   return (
     <>
       <TopScopeNotice />
@@ -31,11 +33,15 @@ export default function HomePage() {
           </p>
         </div>
 
+        <div className="mb-space-xl w-full">
+          <ChatDock />
+        </div>
+
         <div className="grid w-full grid-cols-1 gap-space-md sm:grid-cols-2 lg:grid-cols-12">
           <BentoPromptCard
             size="large"
             title="Syarat KTP-el kalau hilang atau rusak"
-            description="Surat kehilangan polsek, KK ber-barcode, dan tanpa perlu pengantar RT/RW. Cek alur pencetakan cepat tanpa perantara."
+            description="Berkas dan alur penggantian KTP-el hilang atau rusak. Ketentuan mengikuti sumber resmi; tanyakan lewat Asisten Aruna untuk rincian bersumber."
             iconName="CreditCard"
             prompt="Apa saja syarat KTP-el yang hilang di Semarang?"
             badge={{ label: 'Paling Sering Ditanya', iconName: 'Flame' }}
@@ -43,7 +49,7 @@ export default function HomePage() {
           <BentoPromptCard
             size="medium"
             title="Cara aktivasi IKD digital"
-            description="Syarat aktivasi aplikasi IKD di HP dan verifikasi wajah cepat di TPDK terdekat."
+            description="Informasi aktivasi IKD hanya dari sumber resmi yang tersedia. Tanyakan lewat Asisten Aruna."
             iconName="Smartphone"
             prompt="Bagaimana cara dan syarat aktivasi Identitas Kependudukan Digital (IKD)?"
             ctaLabel="Pelajari berkas"
@@ -51,7 +57,7 @@ export default function HomePage() {
           <BentoPromptCard
             size="medium"
             title="Pindah antarkota: berkas apa saja?"
-            description="Penerbitan SKPWNI tanpa surat RT/RW sesuai Perpres 96/2018 secara daring."
+            description="Berkas dan tata cara pindah domisili antarkota menurut sumber resmi. Tanyakan lewat Asisten Aruna untuk rincian bersumber."
             iconName="ArrowRightLeft"
             prompt="Apa berkas dan tata cara pindah domisili antarkota keluar Semarang?"
             ctaLabel="Konsultasikan alur"
@@ -107,15 +113,22 @@ export default function HomePage() {
                 <span className="text-label-md uppercase tracking-wider font-semibold">Komitmen Bebas Pungli</span>
               </div>
               <h2 className="text-h3 text-on-surface mb-space-xs font-semibold">
-                Semua Layanan Gratis: Rp 0,-
+                Waspada Pungutan Liar
               </h2>
               <p className="text-body-md text-on-surface-variant">
-                Seluruh penerbitan dokumen resmi di Kota Semarang tidak dipungut biaya sepeser pun. Jangan berikan uang atau mandat digital kepada oknum/calo mana pun.
+                Jangan berikan uang atau mandat digital kepada calo atau oknum. Biaya resmi — termasuk retribusi
+                tertentu bila diatur peraturan — hanya yang tercantum dalam ketentuan resmi. Periksa dulu sebelum membayar.
               </p>
             </div>
             <div className="mt-space-md flex items-center gap-space-sm text-label-md text-on-surface-variant">
               <CheckCircle2 className="h-[18px] w-[18px] text-success" />
-              <span>Laporkan pungli via Kanal Saber Pungli Kota Semarang</span>
+              {channel.url ? (
+                <a href={channel.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
+                  Laporkan pungli melalui kanal resmi: {channel.text}
+                </a>
+              ) : (
+                <span>Laporkan pungli melalui kanal resmi: {channel.text}</span>
+              )}
             </div>
           </div>
         </div>
@@ -131,16 +144,27 @@ export default function HomePage() {
               </p>
             </div>
           </div>
-          <a
-            href="#lokasi-tpdk"
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-space-xs rounded-xl bg-surface-container px-space-md py-space-xs text-label-md text-primary no-underline transition-colors hover:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary sm:w-auto"
-          >
-            <MapPin className="w-5 h-5" />
-            <span>Daftar Lokasi TPDK</span>
-          </a>
+          {channel.url ? (
+            <a
+              href={channel.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-space-xs rounded-xl bg-surface-container px-space-md py-space-xs text-label-md text-primary no-underline transition-colors hover:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary sm:w-auto"
+            >
+              <MapPin className="w-5 h-5" aria-hidden="true" />
+              <span>Info lokasi &amp; kanal resmi</span>
+            </a>
+          ) : (
+            <a
+              href="/chat?q=Di mana lokasi layanan tatap muka Disdukcapil Kota Semarang?"
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-space-xs rounded-xl bg-surface-container px-space-md py-space-xs text-label-md text-primary no-underline transition-colors hover:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary sm:w-auto"
+            >
+              <MapPin className="w-5 h-5" aria-hidden="true" />
+              <span>Tanya lokasi layanan</span>
+            </a>
+          )}
         </div>
       </div>
-      <ChatDock />
     </>
   );
 }

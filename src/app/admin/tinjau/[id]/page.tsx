@@ -192,6 +192,10 @@ export default function SourceReviewDetailPage() {
     );
   }
 
+  const extractionFailed =
+    chunks.length === 0 ||
+    chunks.some((c) => c.content.includes("[PDF extraction placeholder"));
+
   return (
     <div className="mx-auto w-full max-w-4xl px-gutter-mobile py-space-lg sm:px-gutter">
             {/* Back Button Mobile */}
@@ -275,6 +279,12 @@ export default function SourceReviewDetailPage() {
             {/* Preview Chunks */}
             <div className="bg-surface rounded-2xl border border-neutral-border p-space-lg mb-space-lg">
               <h2 className="text-h3 font-semibold text-on-surface mb-space-md">Pratinjau Konten</h2>
+              {extractionFailed && (
+                <div role="alert" className="mb-space-md rounded-xl border border-error bg-error-container p-space-md text-on-error-container text-body-md">
+                  Ekstraksi teks dokumen ini gagal atau hanya berisi placeholder. Dokumen tidak dapat
+                  disetujui sampai diunggah ulang dengan teks yang dapat dibaca.
+                </div>
+              )}
               {chunks.length === 0 ? (
                 <p className="text-on-surface-variant">Belum ada konten terekstraksi</p>
               ) : (
@@ -300,6 +310,8 @@ export default function SourceReviewDetailPage() {
                 Berikan catatan untuk editor agar bisa memperbaiki dokumen.
               </p>
               <Textarea
+                id="review-note"
+                aria-label="Catatan penolakan"
                 value={reviewNote}
                 onChange={(e) => setReviewNote(e.target.value)}
                 placeholder="Contoh: Dokumen terlalu panjang, perlu ringkasan. Sertakan nomor dokumen resmi."
@@ -325,11 +337,16 @@ export default function SourceReviewDetailPage() {
                   </Button>
                   <Button
                     onClick={() => setShowConfirm(true)}
-                    disabled={submitting || isOwnDocument}
+                    disabled={submitting || isOwnDocument || extractionFailed}
+                    title={extractionFailed ? 'Ekstraksi gagal: unggah ulang dokumen dengan teks yang dapat dibaca' : undefined}
                     className="min-h-[44px]"
                   >
                     <CheckCircle className="w-4 h-4 mr-2" />
-                    {isOwnDocument ? 'Tidak Bisa Menyetujui Dokumen Sendiri' : 'Setuju & Aktifkan'}
+                    {isOwnDocument
+                      ? 'Tidak Bisa Menyetujui Dokumen Sendiri'
+                      : extractionFailed
+                        ? 'Ekstraksi Gagal — Tidak Dapat Disetujui'
+                        : 'Setuju & Aktifkan'}
                   </Button>
                 </div>
               );

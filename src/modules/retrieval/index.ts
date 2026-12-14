@@ -36,14 +36,34 @@ interface SourceRow {
   effective_date: string;
 }
 
+/** Kode service_types untuk tiap layanan hasil normalisasi query. */
+const SERVICE_CODES_BY_LAYANAN: Record<string, string[]> = {
+  "ktp-el": ["KTPEL"],
+  kk: ["KK"],
+  akta: ["AKL", "AKM"],
+  "pindah-datang": ["PINDAH", "DATANG"],
+  ikd: ["IKD"],
+};
+
+export interface RetrieveOptions {
+  /** Ambang bawah untuk RPC. Default RAG_RELEVANCE_THRESHOLD (perilaku lama). */
+  minScore?: number;
+  /** Hasil normalisasi query: hanya untuk boost urutan, bukan pengganti ambang. */
+  layanan?: string | null;
+  skenario?: string | null;
+}
+
 /**
  * Retrieve chunks relevan untuk query.
  * Filter: status=active, effective_date <= today, review_due_date >= today (atau null).
- * Ambang: RAG_RELEVANCE_THRESHOLD dari env.
+ * Ambang RPC: minScore (default RAG_RELEVANCE_THRESHOLD). Jalur chat memakai
+ * T_rendah agar zona klarifikasi bisa memutuskan dari skor yang sebenarnya;
+ * T_tinggi tetap penentu boleh-menjawab, bukan diturunkan.
  */
 export async function retrieveChunks(
   supabase: SupabaseClient,
-  query: string
+  query: string,
+  options: RetrieveOptions = {}
 ): Promise<RetrievalResult> {
   const env = getServerEnv();
   const embedder = getEmbedder();
@@ -55,7 +75,7 @@ export async function retrieveChunks(
   const { data, error } = await supabase.rpc("match_chunks", {
     query_embedding: queryEmbedding,
     match_count: env.RAG_TOP_K,
-    min_score: env.RAG_RELEVANCE_THRESHOLD,
+    min_score: options.minScore ?? env.RAG_RELEVANCE_THRESHOLD,
   });
 
   if (error) {
@@ -82,9 +102,64 @@ export async function retrieveChunks(
     score: row.score,
   }));
 
-  const sourceIds = [...new Set(chunks.map((c) => c.sourceId))];
+  const boosted = await boostByMetadata(chunks, options.layanan, options.skenario);
+  const sourceIds = [...new Set(boosted.map((c) => c.sourceId))];
 
-  return { chunks, sourceIds };
+  return { chunks: boosted, sourceIds };
+}
+
+/**
+ * Urutkan ulang chunk agar yang cocok dengan layanan/skenario hasil
+ * normalisasi tampil lebih dulu (penomoran [n] dibuat setelah ini).
+ * Tidak membuang chunk dan tidak mengubah skor/ambang. Gagal membaca
+ * metadata tidak menggagalkan retrieval.
+ */
+async function boostByMetadata(
+  chunks: RetrievalChunk[],
+  layanan?: string | null,
+  skenario?: string | null
+): Promise<RetrievalChunk[]> {
+  if ((!layanan && !skenario) || chunks.length < 2) return chunks;
+
+  const wantedCodes = layanan ? (SERVICE_CODES_BY_LAYANAN[layanan] ?? []) : [];
+  let codeBySource = new Map<string, string>();
+  if (wantedCodes.length > 0) {
+    try {
+      const client = getAdminClient();
+      const sourceIds = [...new Set(chunks.map((c) => c.sourceId))];
+      const { data, error } = await client
+        .from("sources")
+        .select("id, service_types(code)")
+        .in("id", sourceIds);
+      if (!error && data) {
+        for (const row of data as unknown as Array<{
+          id: string;
+          service_types: { code: string } | Array<{ code: string }> | null;
+        }>) {
+          const relation = row.service_types;
+          const code = Array.isArray(relation) ? relation[0]?.code : relation?.code;
+          if (code) codeBySource.set(row.id, code);
+        }
+      }
+    } catch {
+      codeBySource = new Map();
+    }
+  }
+
+  const skenarioLower = skenario?.toLowerCase();
+  const rank = (chunk: RetrievalChunk): number => {
+    let score = 0;
+    if (wantedCodes.length > 0 && wantedCodes.includes(codeBySource.get(chunk.sourceId) ?? "")) {
+      score += 2;
+    }
+    if (skenarioLower && chunk.content.toLowerCase().includes(skenarioLower)) score += 1;
+    return score;
+  };
+
+  return chunks
+    .map((chunk, index) => ({ chunk, index, rank: rank(chunk) }))
+    .sort((a, b) => b.rank - a.rank || a.index - b.index)
+    .map((entry) => entry.chunk);
 }
 
 /**
@@ -101,7 +176,11 @@ export async function getSourceCitations(
     const { data, error } = await client
       .from("sources")
       .select("id, title, source_url, effective_date")
-      .in("id", sourceIds);
+      .in("id", sourceIds)
+      // Defense in depth: RPC sudah memfilter, tetapi metadata sitasi juga
+      // tidak boleh memuat sumber draf/nonaktif atau belum berlaku.
+      .eq("status", "active")
+      .lte("effective_date", new Date().toISOString().slice(0, 10));
 
     if (error || !data) {
       console.error("Gagal membaca metadata sumber:", error?.message);

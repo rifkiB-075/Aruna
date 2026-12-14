@@ -17,7 +17,11 @@ export function middleware(req: NextRequest) {
     "form-action 'self'",
   ].join("; ");
 
-  const res = NextResponse.next();
+  // Nonce juga diteruskan sebagai header request agar server component
+  // (layout) dapat memasangnya pada script inline yang diizinkan CSP.
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-nonce", nonce);
+  const res = NextResponse.next({ request: { headers: requestHeaders } });
   res.headers.set("x-nonce", nonce);
   res.headers.set("Content-Security-Policy", csp);
   return res;

@@ -10,7 +10,7 @@ const button = cva(
         primary: "bg-primary text-on-primary hover:opacity-90",
         secondary: "border border-primary bg-surface text-primary hover:bg-surface-container",
         ghost: "text-primary hover:bg-surface-container",
-        destructive: "bg-error text-white hover:opacity-90",
+        destructive: "bg-error text-on-error hover:opacity-90",
       },
     },
     defaultVariants: { variant: "primary" },

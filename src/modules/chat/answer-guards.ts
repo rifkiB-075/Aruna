@@ -2,6 +2,104 @@
  * Guard keluaran jawaban: membuang potongan dokumen mentah yang bocor dan
  * mendeteksi kontradiksi syarat KTP hilang vs rusak.
  */
+import { NO_CONTEXT_MARKER } from "@/lib/ai/prompts/delimiters";
+
+/** Marker konteks-tidak-cukup dari prompt v5 (system.v5 aturan "BILA KONTEKS TIDAK MEMADAI"). */
+export function containsNoContextMarker(text: string): boolean {
+  return text.includes(NO_CONTEXT_MARKER);
+}
+
+/**
+ * Detektor marker untuk streaming: marker bisa terpotong antar-chunk,
+ * jadi simpan ekor sepanjang marker-1 karakter dan periksa gabungannya.
+ * Jalur chat saat ini non-streaming (generate); kelas ini dipakai unit test
+ * dan jalur stream bila diaktifkan, agar tidak ada awalan yang lolos.
+ */
+export class NoContextMarkerDetector {
+  private tail = "";
+
+  constructor(private readonly marker: string = NO_CONTEXT_MARKER) {}
+
+  /** true bila marker muncul pada aliran sampai titik ini (termasuk terpotong antar-chunk). */
+  push(chunk: string): boolean {
+    const combined = this.tail + chunk;
+    if (combined.includes(this.marker)) return true;
+    const keep = Math.max(0, this.marker.length - 1);
+    this.tail = keep > 0 ? combined.slice(-keep) : "";
+    return false;
+  }
+
+  get detected(): boolean {
+    return this.tail.includes(this.marker);
+  }
+}
+
+export interface GroundingResult {
+  ok: boolean;
+  reasons: string[];
+}
+
+const CITATION_GROUP = /\[\d+(?:\s*,\s*\d+)*\]/g;
+const URL_LIKE = /\b(?:https?:\/\/|www\.)[^\s<>"')\]]+/gi;
+const EMAIL_LIKE = /\b[\w.+-]+@[\w-]+\.[\w.]+\b/g;
+const PHONE_LIKE = /(?:\+?62|0)\s?[\d][\d\s-]{7,}\d/g;
+
+function normalizeNumber(raw: string): string {
+  return raw.replace(/[.,]+$/, "").replace(/[.,]/g, "");
+}
+
+function numbersInText(text: string): Set<string> {
+  const cleaned = text.replace(CITATION_GROUP, " ");
+  return new Set((cleaned.match(/\d[\d.,]*/g) ?? []).map(normalizeNumber).filter(Boolean));
+}
+
+function compact(text: string): string {
+  return text.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Validasi pasca-generasi yang tidak boleh dilemahkan (docs/03 6.2 langkah [7]):
+ * - marker tidak-cukup dari model selalu gagal;
+ * - jawaban faktual wajib memuat sitasi [n] dan setiap n harus ada pada chunk yang diambil;
+ * - angka di luar konteks gagal (angka sitasi dikecualikan);
+ * - tautan/email/telepon yang tidak ada di konteks gagal.
+ */
+export function validateGroundedAnswer(
+  answer: string,
+  contextText: string,
+  chunkCount: number
+): GroundingResult {
+  const reasons: string[] = [];
+  if (containsNoContextMarker(answer)) reasons.push("marker_tidak_cukup");
+
+  const citations = [...answer.matchAll(CITATION_GROUP)].flatMap((match) =>
+    (match[0].match(/\d+/g) ?? []).map(Number)
+  );
+  if (citations.length === 0) reasons.push("tanpa_sitasi");
+  if (citations.some((n) => n < 1 || n > chunkCount)) reasons.push("sitasi_di_luar_rentang");
+
+  // Nomor urut chunk ([1], [2], dst.) sah dipakai sebagai nomor daftar jawaban.
+  const contextNumbers = new Set([
+    ...numbersInText(contextText),
+    ...Array.from({ length: chunkCount }, (_, i) => String(i + 1)),
+  ]);
+  const answerNumbers = numbersInText(answer);
+  if ([...answerNumbers].some((n) => !contextNumbers.has(n))) {
+    reasons.push("angka_di_luar_konteks");
+  }
+
+  const compactContext = compact(contextText);
+  const contacts = [
+    ...(answer.match(URL_LIKE) ?? []),
+    ...(answer.match(EMAIL_LIKE) ?? []),
+    ...(answer.match(PHONE_LIKE) ?? []),
+  ];
+  if (contacts.some((contact) => !compactContext.includes(compact(contact)))) {
+    reasons.push("kontak_di_luar_konteks");
+  }
+
+  return { ok: reasons.length === 0, reasons };
+}
 
 export type KtpCondition = "hilang" | "rusak" | "keduanya" | null;
 

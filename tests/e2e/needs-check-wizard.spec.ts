@@ -37,16 +37,16 @@ test.describe('Wizard Cek Kebutuhanku', () => {
 
       const stepper = page.getByRole('list', { name: 'Langkah-langkah Cek Kebutuhanku' });
       await expect(stepper.locator('li').first()).toHaveAttribute('aria-current', 'step');
-      await expect(stepper.locator('li')).toHaveCount(5);
+      await expect(stepper.locator('li')).toHaveCount(3);
 
       if (viewport.width < 640) {
-        await expect(page.getByText('Langkah 1 dari 5: Jenis')).toBeVisible();
+        await expect(page.getByText('Langkah 1 dari 3: Jenis')).toBeVisible();
         const box = await stepper.boundingBox();
         expect(box).not.toBeNull();
         expect(box!.width).toBeLessThanOrEqual(1);
       } else {
-        await expect(page.getByText('Langkah 1 dari 5: Jenis')).toBeHidden();
-        expect(await columnCount(stepper)).toBe(5);
+        await expect(page.getByText('Langkah 1 dari 3: Jenis')).toBeHidden();
+        expect(await columnCount(stepper)).toBe(3);
       }
 
       const choices = page.getByRole('radiogroup', { name: 'Pilih jenis layanan' });
@@ -54,14 +54,16 @@ test.describe('Wizard Cek Kebutuhanku', () => {
       expect(await choices.evaluate((element) => getComputedStyle(element).gap)).toBe('16px');
 
       const card = page.locator('section').filter({
-        has: page.getByRole('heading', { name: /Langkah 1 dari 5/ }),
+        has: page.getByRole('heading', { name: /Langkah 1 dari 3/ }),
       });
       expect(await card.evaluate((element) => getComputedStyle(element).paddingLeft)).toBe(viewport.padding);
       expect(await card.evaluate((element) => element.getBoundingClientRect().width)).toBeLessThanOrEqual(896);
 
-      await page.getByRole('radio', { name: /KTP-el/ }).click();
+      // Radio native bersifat sr-only di dalam <label>; klik labelnya yang terlihat.
+      await page.getByText('Kartu Tanda Penduduk elektronik').click();
+      await expect(page.getByRole('radio', { name: /KTP-el/ })).toBeChecked();
       await page.getByRole('button', { name: 'Lanjut' }).click();
-      await expect(page.getByRole('heading', { name: /Langkah 2 dari 5/ })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /Langkah 2 dari 3/ })).toBeVisible();
       await expectNoHorizontalOverflow(page);
     });
   }

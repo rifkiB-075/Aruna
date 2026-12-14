@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getOfficialChannel } from '@/lib/config/channel';
 
 export const metadata: Metadata = {
   title: 'Kebijakan Privasi - Aruna',
@@ -6,6 +7,7 @@ export const metadata: Metadata = {
 };
 
 export default function PrivasiPage() {
+  const channel = getOfficialChannel();
   return (
     <div className="mx-auto max-w-4xl px-gutter-mobile py-space-xl sm:px-gutter">
       <h1 className="text-3xl font-bold mb-6">Kebijakan Privasi</h1>
@@ -126,16 +128,18 @@ export default function PrivasiPage() {
           </p>
           <ul className="list-disc pl-6 space-y-2">
             <li>
-              <strong>Hak akses:</strong> Melihat data apa yang kami simpan tentang Anda (pengguna 
-              dengan akun dapat melihat riwayat di dashboard).
+              <strong>Hak akses:</strong> Meminta informasi data apa yang kami simpan tentang Anda
+              melalui kontak pada bagian 8. Pengguna dengan akun juga dapat melihat riwayat chat
+              pada halamannya sendiri.
             </li>
             <li>
-              <strong>Hak penghapusan:</strong> Menghapus riwayat chat atau akun Anda kapan saja. 
-              Hapus akun akan menghapus email, riwayat, dan penghitung kuota Anda secara permanen.
+              <strong>Hak penghapusan:</strong> Meminta penghapusan riwayat chat atau akun Anda.
+              Permintaan diproses melalui kontak pada bagian 8; data terkait dihapus sesuai
+              ketentuan retensi.
             </li>
             <li>
-              <strong>Hak portabilitas:</strong> Mengekspor riwayat chat Anda dalam format JSON 
-              (tersedia di pengaturan akun).
+              <strong>Hak portabilitas:</strong> Meminta salinan data Anda melalui kontak pada
+              bagian 8.
             </li>
             <li>
               <strong>Hak menolak pemrosesan:</strong> Anda dapat berhenti menggunakan chatbot atau 
@@ -192,7 +196,16 @@ export default function PrivasiPage() {
               Jl. Dr. Cipto No. 35, Semarang
             </li>
             <li>
-              <strong>Telepon:</strong> (024) 3515015
+              <strong>Kanal resmi:</strong> {channel.text}
+              {channel.url && (
+                <>
+                  {' '}(
+                  <a href={channel.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                    {channel.url}
+                  </a>
+                  )
+                </>
+              )}
             </li>
           </ul>
           <p className="mt-4 text-body-md text-on-surface-variant">

@@ -9,6 +9,10 @@ export type AuditAction =
   | "source.deactivate"
   | "content.approve"
   | "content.reject"
+  | "quiz.generate"
+  | "quiz.import"
+  | "quiz.approve"
+  | "quiz.reject"
   | "role.change"
   | "admin.login";
 

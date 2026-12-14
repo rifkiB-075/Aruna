@@ -9,6 +9,9 @@ coverage
 .DS_Store
 playwright-report
 test-results
+/cookies.txt
+/nul
+/scripts/tmp-*.mjs
 next-env.d.ts
 *.tsbuildinfo
 

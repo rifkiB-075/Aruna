@@ -63,7 +63,7 @@ export function AuthButtonClient({ user, adminRole }: AuthButtonClientProps) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={id.nav.accountMenu}
+          aria-label={`${id.nav.accountMenu} ${shortName(fullEmail)}`}
           className="inline-flex min-h-touch min-w-touch max-w-[min(160px,40vw)] items-center gap-space-sm rounded-lg px-space-sm py-space-xs text-on-surface hover:bg-surface-container focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-primary"
         >
           <UserIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
