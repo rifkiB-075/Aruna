@@ -25,9 +25,9 @@ test.describe('Review Flow: Editor & Reviewer', () => {
     await page.click('button:has-text("Masuk")');
     await page.waitForURL('/admin/sources');
 
-    // Cek menu - harusnya tidak ada "Tinjau Dokumen"
-    const menuText = await page.textContent('nav');
-    expect(menuText).not.toContain('Tinjau Dokumen');
+    // Menu admin ada di dropdown akun (T-070); editor tidak punya item "Tinjau".
+    await page.getByRole('button', { name: /Menu akun/ }).click();
+    await expect(page.getByRole('menuitem', { name: 'Tinjau' })).toHaveCount(0);
   });
 
   test('reviewer lihat menu Tinjauan dan bisa akses', async ({ page }) => {
@@ -42,19 +42,16 @@ test.describe('Review Flow: Editor & Reviewer', () => {
     await page.click('button:has-text("Masuk")');
     await page.waitForURL('/admin');
 
-    // Cek menu - harus ada "Tinjau Dokumen"
-    const menuText = await page.textContent('nav');
-    expect(menuText).toContain('Tinjau Dokumen');
-
-    // Klik menu
-    await page.click('a:has-text("Tinjau Dokumen")');
+    // Menu admin ada di dropdown akun (T-070) dengan label "Tinjau" untuk reviewer.
+    await page.getByRole('button', { name: /Menu akun/ }).click();
+    await page.getByRole('menuitem', { name: 'Tinjau' }).click();
     await page.waitForURL('/admin/tinjau');
 
     // Lihat halaman antrean
     await expect(page.getByRole('heading', { name: 'Tinjau Dokumen Sumber' })).toBeVisible();
   });
 
-  test('reviewer tidak bisa akses langsung /admin/tinjau sebagai editor (403)', async ({ page }) => {
+  test('editor tidak bisa akses langsung /admin/tinjau (dialihkan)', async ({ page }) => {
     // Set consent localStorage agar banner tidak muncul
     await page.goto('/');
     await page.evaluate(() => localStorage.setItem('aruna-consent-acknowledged', 'true'));
@@ -66,9 +63,9 @@ test.describe('Review Flow: Editor & Reviewer', () => {
     await page.click('button:has-text("Masuk")');
     await page.waitForURL('/admin/sources');
 
-    // Coba akses /admin/tinjau
-    const res = await page.goto('/admin/tinjau');
-    // Harus redirect atau 403
-    expect(res?.status() === 403 || res?.status() === 302).toBe(true);
+    // Coba akses /admin/tinjau: halaman client memeriksa peran lalu mengalihkan editor.
+    await page.goto('/admin/tinjau');
+    await page.waitForURL('/admin/sources');
+    await expect(page.getByRole('heading', { name: 'Tinjau Dokumen Sumber' })).toHaveCount(0);
   });
 });

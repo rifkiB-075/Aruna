@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "pnpm@9.12.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.9.0"
   },
   "type": "module",
   "scripts": {
@@ -27,7 +27,7 @@
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.453.0",
-    "next": "^15.0.0",
+    "next": "^16.5.1",
     "pino": "^9.4.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -56,7 +56,7 @@
     "autoprefixer": "^10.4.20",
     "dotenv": "^18.0.9",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^15.0.0",
+    "eslint-config-next": "^16.5.1",
     "eslint-plugin-jsx-a11y": "^6.10.0",
     "jsdom": "^31.0.1",
     "postcss": "^8.4.47",

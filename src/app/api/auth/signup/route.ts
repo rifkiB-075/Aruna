@@ -6,7 +6,7 @@ import { sanitizeError } from "@/lib/utils/error";
 /**
  * POST /api/auth/signup
  * Daftar akun warga dengan email/password (verifikasi email wajib).
- * Rate limit: 5 signup per jam per IP (via middleware atau Supabase Auth default).
+ * Rate limit: 5 signup per jam per IP (via proxy atau Supabase Auth default).
  */
 export async function POST(request: NextRequest) {
   const { email, password } = await request.json();
