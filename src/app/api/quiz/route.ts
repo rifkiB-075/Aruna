@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { getAdminClient } from '@/lib/supabase/admin';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -20,18 +20,24 @@ export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
 
 /**
  * GET /api/quiz
- * Hanya soal dari kuis berstatus published (sudah ditinjau admin).
- * Setiap soal wajib memiliki source_id; judul sumber ikut dikirim agar
- * UI dapat menampilkan sitasi per soal.
+ * Hanya soal dari kuis berstatus published (sudah ditinjau admin) yang
+ * sumbernya masih aktif. Setiap soal wajib memiliki source_id; judul
+ * sumber ikut dikirim agar UI dapat menampilkan sitasi per soal.
+ *
+ * Memakai admin client (service role, hanya server) karena judul sumber
+ * berada di tabel sources yang RLS-nya khusus admin — pola sama dengan
+ * pembacaan sitasi chat. Aman karena filter published+active ditegakkan
+ * eksplisit di query ini dan key tidak pernah terekspos ke klien.
  */
 export async function GET() {
-  const supabase = await createClient();
+  const supabase = getAdminClient();
   const { data, error } = await supabase
     .from('quiz_questions')
     .select(
-      'id, question, options, answer_key, explanation, quiz_id, quizzes!inner(title, status), sources(title, effective_date)',
+      'id, question, options, answer_key, explanation, quiz_id, quizzes!inner(title, status), sources!inner(title, effective_date, status)',
     )
     .eq('quizzes.status', 'published')
+    .eq('sources.status', 'active')
     .limit(50);
 
   if (error) {
@@ -40,7 +46,8 @@ export async function GET() {
   }
 
   const questions: QuizQuestion[] = [];
-  for (const row of data ?? []) {
+  // Admin client tidak bertipe skema; baris divalidasi Zod di bawah.
+  for (const row of (data ?? []) as Array<Record<string, unknown>>) {
     const quiz = (row as { quizzes?: { title?: string } | Array<{ title?: string }> }).quizzes;
     const source = (row as { sources?: { title?: string; effective_date?: string | null } | Array<{ title?: string; effective_date?: string | null }> }).sources;
     const quizObj = Array.isArray(quiz) ? quiz[0] : quiz;
