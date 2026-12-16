@@ -18,3 +18,7 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Integrasi binding Cloudflare saat `next dev` lokal (diabaikan saat build/deploy).
+import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
+initOpenNextCloudflareForDev();
