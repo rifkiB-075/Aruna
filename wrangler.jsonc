@@ -19,5 +19,22 @@
       "binding": "WORKER_SELF_REFERENCE",
       "service": "aruna"
     }
-  ]
+  ],
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://ehtnimjvqwzdttrizkqx.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVodG5pbWp2cXd6ZHR0cml6a3F4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM1MjczMDIsImV4cCI6MjEwOTEwMzMwMn0.l1TpW2HHXdpf6ELgla7xl88Zx6wXy1g0Emu9fTlUuYE",
+    "AI_PROVIDER": "openrouter",
+    "AI_MODEL": "nvidia/nemotron-3.5-lightning:free",
+    "AI_DISABLE_REASONING": "true",
+    "EMBEDDING_PROVIDER": "gemini",
+    "EMBEDDING_MODEL": "gemini-embedding-001",
+    "EMBEDDING_DIMENSIONS": "768",
+    "OPENROUTER_APP_NAME": "Aruna",
+    "OPENROUTER_FALLBACK_MODELS": "dots-studio/dots-3-note-preview:free,google/gemma-4-26b-a4b-it:free",
+    "OFFICIAL_CHANNEL_TEXT": "Disdukcapil Kota Semarang (024-8445888)",
+    "OFFICIAL_CHANNEL_URL": "https://disdukcapil.semarangkota.go.id",
+    "RAG_TOP_K": "5",
+    "RAG_RELEVANCE_THRESHOLD": "0.35",
+    "DAILY_CHAT_LIMIT": "30"
+  }
 }
