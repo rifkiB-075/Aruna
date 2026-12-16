@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next';
 
-// CSP dengan nonce dipasang di src/middleware.ts. Header statis lain di sini.
+// CSP dengan nonce dipasang di src/proxy.ts. Header statis lain di sini.
 const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -18,3 +18,7 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Integrasi binding Cloudflare saat `next dev` lokal (diabaikan saat build/deploy).
+import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
+initOpenNextCloudflareForDev();

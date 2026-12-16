@@ -34,14 +34,14 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await getSessionInfo();
-  // Nonce CSP dari middleware; script init tema hanya boleh jalan dengan nonce ini.
+  // Nonce CSP dari proxy; script init tema hanya boleh jalan dengan nonce ini.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
     <html lang="id" className={font.className} suppressHydrationWarning>
       <head>
         {/* Pasang class tema sebelum paint pertama agar tidak ada kedipan terang.
-            Nonce CSP dari middleware (script inline tanpa nonce diblokir CSP).
+            Nonce CSP dari proxy (script inline tanpa nonce diblokir CSP).
             suppressHydrationWarning pada elemen ini sendiri: React mengosongkan
             atribut nonce di HTML server sehingga selalu terdeteksi mismatch. */}
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeInitScript }} />
